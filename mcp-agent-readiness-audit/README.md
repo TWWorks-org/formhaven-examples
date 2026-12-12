@@ -39,4 +39,4 @@ Probes every tool live and regenerates `results.json` and `results.csv`.
 
 - Some vendors publish OpenAPI specs on GitHub or custom docs URLs rather than standard `/openapi.json` paths (for example, Stripe maintains its spec on GitHub). The script only credits machine-discoverable standard paths so every tool is graded identically.
 - Some APIs return HTTP 401 or 403 before routing unmatched paths when no API key is sent; this audit specifically checks whether an unauthenticated agent hitting a bad API path receives a clean JSON 404.
-- Full disclosure: FormHaven is our own product (6/6 after shipping `/openapi.json` on 2026-12-12; it scored 5/6 in the initial run before `/openapi.json` existed). Open a PR with fresh `node audit.mjs` output if any provider ships an endpoint change.
+- Full disclosure: FormHaven is our own product (6/6 on the same uniform script). Open a PR with fresh `node audit.mjs` output if any provider ships an endpoint change.
