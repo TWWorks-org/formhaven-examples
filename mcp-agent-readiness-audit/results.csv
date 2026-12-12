@@ -1,8 +1,8 @@
 name,category,web_url,api_base,mcp_url,llms_txt,remote_mcp,oauth_dcr,openapi_spec,json_api_404,markdown_negotiation,score,checked_at
 Clerk,Dev Infra,https://clerk.com,https://api.clerk.com/v1,https://clerk.com/mcp,Yes,Yes,Yes,Yes,Yes,Yes,6,2026-12-12
+FormHaven,Form backend,https://formhaven.net,https://formhaven.net/api/v1,https://formhaven.net/mcp,Yes,Yes,Yes,Yes,Yes,Yes,6,2026-12-12
 Vercel,Static / Edge,https://vercel.com,https://api.vercel.com,https://mcp.vercel.com,Yes,Yes,Yes,Yes,Yes,Yes,6,2026-12-12
 Cloudflare,Static / Edge,https://developers.cloudflare.com,https://api.cloudflare.com/client/v4,https://docs.mcp.cloudflare.com/mcp,Yes,Yes,No,Yes,Yes,Yes,5,2026-12-12
-FormHaven,Form backend,https://formhaven.net,https://formhaven.net/api/v1,https://formhaven.net/mcp,Yes,Yes,Yes,No,Yes,Yes,5,2026-12-12
 Neon,Dev Infra,https://neon.tech,https://console.neon.tech/api/v2,https://mcp.neon.tech/mcp,Yes,Yes,Yes,Yes,No,Yes,5,2026-12-12
 Netlify,Static / Edge,https://docs.netlify.com,https://api.netlify.com/api/v1,https://mcp.netlify.com,Yes,Yes,Yes,No,Yes,Yes,5,2026-12-12
 PostHog,Analytics,https://posthog.com,https://us.posthog.com/api,https://mcp.posthog.com/mcp,Yes,Yes,Yes,Yes,Yes,No,5,2026-12-12

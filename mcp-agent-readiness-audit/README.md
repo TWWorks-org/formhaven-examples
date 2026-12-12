@@ -30,13 +30,13 @@ Probes every tool live and regenerates `results.json` and `results.csv`.
 - **`Accept: text/markdown`:** 22 of 30 (73%)
 - **Remote MCP / RFC 9728:** 19 of 30 (63%)
 - **OAuth 2.0 + DCR:** 14 of 30 (47%)
-- **OpenAPI at standard paths:** 13 of 30 (43%)
+- **OpenAPI at standard paths:** 14 of 30 (47%)
 - **Clean JSON 404 on unmatched API path:** 9 of 30 (30%)
-- **Perfect 6/6:** Vercel, Clerk (2 of 30, 7%)
-- **5/6 tier:** Cloudflare, FormHaven, Neon, Netlify, PostHog, Resend, Stripe (7 of 30, 23%)
+- **Perfect 6/6:** Clerk, FormHaven, Vercel (3 of 30, 10%)
+- **5/6 tier:** Cloudflare, Neon, Netlify, PostHog, Resend, Stripe (6 of 30, 20%)
 
 ## Caveats
 
 - Some vendors publish OpenAPI specs on GitHub or custom docs URLs rather than standard `/openapi.json` paths (for example, Stripe maintains its spec on GitHub). The script only credits machine-discoverable standard paths so every tool is graded identically.
 - Some APIs return HTTP 401 or 403 before routing unmatched paths when no API key is sent; this audit specifically checks whether an unauthenticated agent hitting a bad API path receives a clean JSON 404.
-- Full disclosure: FormHaven is our own product (5/6; missing an OpenAPI spec at `/openapi.json`). Open a PR with fresh `node audit.mjs` output if any provider ships an endpoint change.
+- Full disclosure: FormHaven is our own product (6/6 after shipping `/openapi.json` on 2026-12-12; it scored 5/6 in the initial run before `/openapi.json` existed). Open a PR with fresh `node audit.mjs` output if any provider ships an endpoint change.
