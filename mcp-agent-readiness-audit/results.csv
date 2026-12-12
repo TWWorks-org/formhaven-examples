@@ -1,0 +1,31 @@
+name,category,web_url,api_base,mcp_url,llms_txt,remote_mcp,oauth_dcr,openapi_spec,json_api_404,markdown_negotiation,score,checked_at
+Clerk,Dev Infra,https://clerk.com,https://api.clerk.com/v1,https://clerk.com/mcp,Yes,Yes,Yes,Yes,Yes,Yes,6,2026-12-12
+Vercel,Static / Edge,https://vercel.com,https://api.vercel.com,https://mcp.vercel.com,Yes,Yes,Yes,Yes,Yes,Yes,6,2026-12-12
+Cloudflare,Static / Edge,https://developers.cloudflare.com,https://api.cloudflare.com/client/v4,https://docs.mcp.cloudflare.com/mcp,Yes,Yes,No,Yes,Yes,Yes,5,2026-12-12
+FormHaven,Form backend,https://formhaven.net,https://formhaven.net/api/v1,https://formhaven.net/mcp,Yes,Yes,Yes,No,Yes,Yes,5,2026-12-12
+Neon,Dev Infra,https://neon.tech,https://console.neon.tech/api/v2,https://mcp.neon.tech/mcp,Yes,Yes,Yes,Yes,No,Yes,5,2026-12-12
+Netlify,Static / Edge,https://docs.netlify.com,https://api.netlify.com/api/v1,https://mcp.netlify.com,Yes,Yes,Yes,No,Yes,Yes,5,2026-12-12
+PostHog,Analytics,https://posthog.com,https://us.posthog.com/api,https://mcp.posthog.com/mcp,Yes,Yes,Yes,Yes,Yes,No,5,2026-12-12
+Resend,Email API,https://resend.com,https://api.resend.com,https://mcp.resend.com,Yes,Yes,Yes,Yes,No,Yes,5,2026-12-12
+Stripe,Dev Infra,https://docs.stripe.com,https://api.stripe.com/v1,https://mcp.stripe.com,Yes,Yes,Yes,No,Yes,Yes,5,2026-12-12
+Fly.io,Static / Edge,https://fly.io,https://api.machines.dev/v1,https://fly.io/mcp,Yes,Yes,No,Yes,No,Yes,4,2026-12-12
+Formspree,Form backend,https://formspree.io,https://formspree.io/api/0,https://mcp.formspree.io,Yes,Yes,No,No,Yes,Yes,4,2026-12-12
+Linear,Dev Infra,https://linear.app,https://api.linear.app,https://mcp.linear.app/mcp,Yes,Yes,Yes,No,No,Yes,4,2026-12-12
+Loops,Email API,https://loops.so,https://app.loops.so/api/v1,https://loops.so/mcp,Yes,Yes,No,Yes,No,Yes,4,2026-12-12
+Mintlify,Dev Infra,https://mintlify.com,https://api.mintlify.com,https://mintlify.com/docs/mcp,Yes,Yes,Yes,No,No,Yes,4,2026-12-12
+Render,Static / Edge,https://render.com,https://api.render.com/v1,https://mcp.render.com/mcp,Yes,Yes,No,Yes,No,Yes,4,2026-12-12
+Sentry,Dev Infra,https://docs.sentry.io,https://sentry.io/api/0,https://mcp.sentry.dev/mcp,Yes,Yes,Yes,No,No,Yes,4,2026-12-12
+Supabase,Dev Infra,https://supabase.com,https://api.supabase.com/v1,https://mcp.supabase.com/mcp,Yes,Yes,No,Yes,No,Yes,4,2026-12-12
+Tally,Form backend,https://tally.so,https://api.tally.so,https://mcp.tally.so,Yes,Yes,Yes,Yes,No,No,4,2026-12-12
+Turso,Dev Infra,https://docs.turso.tech,https://api.turso.tech/v1,https://turso.tech/mcp,Yes,No,Yes,No,Yes,Yes,4,2026-12-12
+Buttondown,Email API,https://buttondown.com,https://api.buttondown.com/v1,https://buttondown.com/mcp,Yes,No,No,Yes,No,Yes,3,2026-12-12
+Brevo,Email API,https://www.brevo.com,https://api.brevo.com/v3,https://mcp.brevo.com,Yes,No,Yes,No,No,No,2,2026-12-12
+Bunny.net,Static / Edge,https://docs.bunny.net,https://api.bunny.net,https://bunny.net/mcp,Yes,No,No,No,No,Yes,2,2026-12-12
+Formcarry,Form backend,https://formcarry.com,https://formcarry.com/api,https://formcarry.com/mcp,Yes,No,No,No,No,Yes,2,2026-12-12
+Forminit,Form backend,https://forminit.com,https://api.forminit.com,https://mcp.forminit.com,Yes,No,No,Yes,No,No,2,2026-12-12
+Plausible,Analytics,https://plausible.io,https://plausible.io/api/v1,https://plausible.io/mcp,Yes,Yes,No,No,No,No,2,2026-12-12
+Postmark,Email API,https://postmarkapp.com,https://api.postmarkapp.com,https://postmarkapp.com/mcp,Yes,No,No,No,No,Yes,2,2026-12-12
+Web3Forms,Form backend,https://web3forms.com,https://api.web3forms.com,https://web3forms.com/mcp,Yes,No,No,No,No,Yes,2,2026-12-12
+Basin,Form backend,https://usebasin.com,https://usebasin.com/api/v1,https://usebasin.com/mcp,Yes,No,No,No,No,No,1,2026-12-12
+Formspark,Form backend,https://formspark.io,https://api.formspark.io,https://formspark.io/mcp,Yes,No,No,No,No,No,1,2026-12-12
+Mailgun,Email API,https://www.mailgun.com,https://api.mailgun.net/v3,https://mcp.mailgun.com,No,No,No,No,No,No,0,2026-12-12
