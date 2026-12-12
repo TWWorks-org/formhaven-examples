@@ -1,0 +1,71 @@
+---
+// src/components/ContactForm.astro
+interface Props {
+  endpoint?: string;
+  privacyHref?: string;
+  enableBotCheck?: boolean;
+}
+
+const {
+  endpoint = import.meta.env.PUBLIC_FORMHAVEN_ENDPOINT ?? 'https://formhaven.net/f/YOUR_FORM_ID',
+  privacyHref = '/privacy',
+  enableBotCheck = true,
+} = Astro.props;
+---
+
+<form id="fh-contact-form" action={endpoint} method="POST" class="fh-form">
+  <div>
+    <label for="fh-name">Name</label>
+    <input id="fh-name" name="name" type="text" required autocomplete="name" />
+  </div>
+
+  <div>
+    <label for="fh-email">Email</label>
+    <input id="fh-email" name="email" type="email" required autocomplete="email" />
+  </div>
+
+  <div>
+    <label for="fh-message">Message</label>
+    <textarea id="fh-message" name="message" rows="5" required></textarea>
+  </div>
+
+  {/* Honeypot trap for simple bots */}
+  <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off" />
+
+  <button type="submit">Send message</button>
+
+  <p class="fh-privacy">
+    We use your details only to answer your message. <a href={privacyHref}>How we handle your data</a>.
+  </p>
+
+  <p id="fh-status" role="status" aria-live="polite"></p>
+</form>
+
+{enableBotCheck && <script src="https://formhaven.net/bot-check.js" defer />}
+
+<script>
+  const form = document.getElementById('fh-contact-form') as HTMLFormElement | null;
+  const status = document.getElementById('fh-status');
+
+  form?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (status) status.textContent = 'Sending...';
+
+    try {
+      const response = await fetch(form.action, {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        body: new FormData(form),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && data.ok !== false) {
+        if (status) status.textContent = 'Thanks, your message is on its way.';
+        form.reset();
+      } else {
+        if (status) status.textContent = data.message ?? 'Could not send your message. Please try again.';
+      }
+    } catch {
+      if (status) status.textContent = 'Network error. Please try again.';
+    }
+  });
+</script>

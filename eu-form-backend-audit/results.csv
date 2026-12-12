@@ -1,0 +1,19 @@
+checked_at,name,host,hq,claimed_storage,ip,edge_country,edge_city,asn,org,server_header,cloudflare_detected,cname,tls_edge_owner
+2026-12-11,Formspree,formspree.io,US,AWS (US),172.66.43.137,US,Newark,"AS13335 Cloudflare, Inc.","Cloudflare, Inc.",cloudflare,yes,,US-owned edge
+2026-12-11,Formspark,formspark.io,BE (EU),AWS IE & Hetzner DE,3.173.161.29,NL,Amsterdam,"AS16509 Amazon.com, Inc.",AWS CloudFront (GLOBAL),AmazonS3,no,,US-owned edge
+2026-12-11,Web3Forms,api.web3forms.com,IN,AWS & Hetzner (regions unnamed),104.26.10.49,US,Newark,"AS13335 Cloudflare, Inc.","Cloudflare, Inc.",cloudflare,yes,,US-owned edge
+2026-12-11,EmailJS,api.emailjs.com,SG / unstated,7-30d email history; user mail provider,104.26.4.221,US,Newark,"AS13335 Cloudflare, Inc.","Cloudflare, Inc.",cloudflare,yes,,US-owned edge
+2026-12-11,FormSubmit,formsubmit.co,Unstated,Not stated in docs,188.114.96.0,CA,Toronto,"AS13335 Cloudflare, Inc.","CloudFlare, Inc.",cloudflare,yes,,US-owned edge
+2026-12-11,Formcarry,formcarry.com,US (DE),AWS & DigitalOcean Frankfurt,172.66.40.204,US,Newark,"AS13335 Cloudflare, Inc.","Cloudflare, Inc.",cloudflare,yes,,US-owned edge
+2026-12-11,Basin,usebasin.com,CA,"AWS US, DO CA, Hetzner EU",104.26.14.31,US,Newark,"AS13335 Cloudflare, Inc.","Cloudflare, Inc.",cloudflare,yes,,US-owned edge
+2026-12-11,Netlify Forms,api.netlify.com,US,AWS (US),3.128.58.158,US,Columbus,"AS16509 Amazon.com, Inc.",AWS EC2 (us-east-2),,no,net-nf-server-api-lb-tl-cmh-prod-1233169176.us-east-2.elb.amazonaws.com,US-owned edge
+2026-12-11,FormKeep,formkeep.com,US,Heroku Postgres (US),192.124.249.12,US,Menifee,AS30148 Sucuri,Sucuri,Sucuri/Cloudproxy,no,,US-owned edge
+2026-12-11,Forminit (ex-Getform),api.forminit.com,US / TR,AWS Ireland (eu-west-1),54.194.136.85,IE,Dublin,"AS16509 Amazon.com, Inc.",AWS EC2 (eu-west-1),nginx,no,,US-owned edge
+2026-12-11,Tally,api.tally.so,BE (EU),Google Cloud (EU),172.67.68.208,US,Newark,"AS13335 Cloudflare, Inc.","Cloudflare, Inc.",cloudflare,yes,,US-owned edge
+2026-12-11,StaticForms,api.staticforms.xyz,Unstated,Vercel / AWS,216.150.1.129,US,Walnut,"AS16509 Amazon.com, Inc.","Vercel, Inc",Vercel,no,94a9878661584b1d.vercel-dns-016.com,US-owned edge
+2026-12-11,Fabform,fabform.io,Unstated,Vercel / AWS,216.198.79.1,US,Atlanta,"AS16509 Amazon.com, Inc.",Lefkoff Industries,Vercel,no,,US-owned edge
+2026-12-11,KwesForms,kwesforms.com,US,AWS US-East,18.239.36.69,NL,Amsterdam,"AS16509 Amazon.com, Inc.",AWS CloudFront (GLOBAL),nginx/1.30.5,no,,US-owned edge
+2026-12-11,FormHaven,formhaven.net,NL (EU),Hetzner (DE) + Bunny.net (SI) + Scaleway (FR),84.17.46.53,NL,Amsterdam,AS60068 Datacamp Limited,Bunnycdn AMS,BunnyCDN-AMS1-1444,no,,Non-US / EU edge
+2026-12-11,Deploybase,deploybase.eu,EU,Scaleway (FR) + Bunny.net (SI),51.15.250.108,FR,Paris,AS12876 Scaleway SAS,ONLINE,,no,,Non-US / EU edge
+2026-12-11,FormPost,formpost.eu,DE (EU),Hetzner (DE),88.99.175.3,DE,Nuremberg,AS24940 Hetzner Online GmbH,Hetzner,,no,,Non-US / EU edge
+2026-12-11,Formward,formward.eu,SE (EU),Hostup AB (SE),91.226.221.164,SE,Stockholm,AS214640 Hostup AB,Hostup AB,,no,,Non-US / EU edge
