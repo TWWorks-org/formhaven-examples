@@ -1,45 +1,63 @@
-# FormHaven AI Workflow Starter (Zero-Dashboard Intake & Self-Hardening Anti-Spam)
+# FormHaven AI Workflow Starter
 
-A minimal, dependency-free TypeScript worker that connects to FormHaven's REST API so you can run contact forms, support intake, and AI spam defense without opening a dashboard or maintaining an external triage database.
+Plug-and-play, zero-dependency TypeScript worker (Node 22+) for headless AI form intake, P1 escalation, and self-hardening anti-spam. No dashboard to check, no database to host, no `npm install`.
 
-## What this starter does
+## Option 1: Let your AI coding agent set it up (60 seconds)
 
-1. **Polls the cross-form inbox in ascending cursor order** (`GET /api/v1/submissions?spam=0&triage_status=new&order=asc`).
-2. **Runs a deterministic pre-filter** before spending any LLM tokens.
-3. **Fences untrusted visitor input** inside `<untrusted_content>...</untrusted_content>` tags so prompt-injection text inside a form submission cannot hijack the classifier.
-4. **Classifies and drafts a reply** using any OpenAI-compatible chat completions endpoint (OpenAI, Anthropic proxy, OpenRouter, or a local Ollama/vLLM server).
-5. **Writes triage state directly back to FormHaven** (`PATCH /api/v1/forms/{id}/submissions/{submission}` with `triage_status`, `triage_category`, and `triage_note`). No separate triage database needed.
-6. **Hardens every form on your account automatically**: when a high-confidence AI spam pitch slips past static filters, the worker marks it spam, blocks the sender across the whole account (`block_sender`, `scope: "account"`), and appends any suggested pattern (`POST /api/v1/spam-rules`) without clobbering existing rules.
-7. **Routes real leads and P1 billing/legal issues to chat** (Mattermost, Slack, or Discord incoming webhook) so humans review and reply without logging into a dashboard.
+Copy the prompt in [PROMPT.md](./PROMPT.md) into Claude Code, Cursor, Codex, or Windsurf inside your website repo. It copies the starter, fills `agent/prompt.md` from your real site copy, verifies your keys, runs a shadow preview, and wires up GitHub Actions or systemd.
 
-## Requirements
+## Option 2: Manual quick start (2 keys, 3 commands)
 
-- Node.js 22+ (uses built-in `fetch` and native TypeScript execution via `node --experimental-strip-types`, or `tsx`)
-- A FormHaven API key (from your FormHaven API keys page)
-- Any OpenAI-compatible LLM endpoint (`LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`)
-- Optional: a Mattermost, Slack, or Discord incoming webhook URL (`CHAT_WEBHOOK_URL`)
-
-## Quick start
+Requirements: Node.js 22+, a FormHaven API key, and any LLM key (OpenAI, Anthropic, Gemini, OpenRouter, or local Ollama).
 
 ```bash
-export FORMHAVEN_BASE_URL="https://formhaven.net"
-export FORMHAVEN_API_KEY="fh_live_your_key_here"
-export LLM_BASE_URL="https://api.openai.com/v1"
-export LLM_API_KEY="sk-your-key-here"
-export LLM_MODEL="gpt-4o-mini"
-export CHAT_WEBHOOK_URL="https://chat.example.com/hooks/your-hook-id"
+cd ai-workflow-starter
+cp .env.example .env
+# Edit .env: set FORMHAVEN_API_KEY and ONE LLM key (OPENAI_API_KEY, ANTHROPIC_API_KEY, or GEMINI_API_KEY)
 
-# Optional: run in shadow mode first (prints decisions, writes nothing)
-export SHADOW_MODE="true"
+# 1. Verify keys and connectivity
+node --experimental-strip-types worker.ts --check
 
-node --experimental-strip-types examples/ai-workflow-starter/worker.ts
+# 2. Preview classifications in shadow mode (writes nothing)
+node --experimental-strip-types worker.ts
+
+# 3. Edit agent/prompt.md with your product facts, then set SHADOW_MODE=false in .env
 ```
 
-When you are happy with shadow mode output, set `SHADOW_MODE="false"` and run it on a 1-5 minute cron or systemd timer.
+## What is inside
 
-## Safety rails built in
+```text
+ai-workflow-starter/
+├── worker.ts               # Zero-dependency Node 22+ worker (poll, watch, webhook, scorecard, check)
+├── .env.example            # 2 required keys; auto-loaded if .env is present
+├── PROMPT.md               # Copy-paste one-shot setup prompt for AI coding agents
+├── agent/                  # Edit markdown instead of TypeScript to customize behavior
+│   ├── prompt.md           # Your product facts, voice, and sign-off
+│   ├── rules.md            # Standing guardrails and untrusted-input boundary
+│   ├── triage.md           # 7-category rubric (spam, support, bug, feedback, billing, legal, lead)
+│   └── reply-draft.md      # Plain-text reply template
+└── deploy/
+    ├── github-actions.yml  # Free 15-minute cron on GitHub Actions (no VPS needed)
+    ├── systemd.service     # Linux VPS systemd unit
+    └── systemd.timer       # Linux VPS 2-minute timer
+```
 
-- **Reversible auto-spam:** High-confidence spam (`>= 0.95`) is moved to FormHaven's Spam tab, never deleted. Restore any false positive with `not_spam`.
-- **Prompt-injection fencing:** Untrusted form fields are stripped of control characters and closing tags before entering `<untrusted_content>`.
-- **Shadow mode:** Preview every classification and rule update before turning writes on.
-- **No spam quota burn:** Submissions caught by FormHaven's Layer 1 filters (`_gotcha`, invisible SHA-256 `bot_check`, `allowed_domains`, paste-host blocklist, cross-form wave filter) never enter this worker and never count toward your monthly quota.
+## Run modes
+
+| Command | Use case |
+|---|---|
+| `node --experimental-strip-types worker.ts --check` | Preflight check for FormHaven API, LLM provider, and optional chat webhook (`--ping-chat` sends a test message). |
+| `node --experimental-strip-types worker.ts` | One-shot poll. Ideal for cron, systemd timers, or GitHub Actions. |
+| `node --experimental-strip-types worker.ts --watch` | Long-running poller every `POLL_INTERVAL_SECONDS` (default 120s). |
+| `node --experimental-strip-types worker.ts --webhook` | Instant signed webhook server verifying `FormHaven-Signature: t=...,v1=...` (HMAC-SHA256 + 5-min replay window). |
+| `node --experimental-strip-types worker.ts --scorecard` | Prints (and posts to chat when live) a 7-day intake, spam, reply, and P1 summary. |
+
+## How it works
+
+1. **FormHaven is the blackboard (no database):** Polls `GET /api/v1/submissions?spam=0&triage_status=new&order=asc` and writes `triage_status: "triaged"`, `triage_category`, and `triage_note` back via `PATCH /api/v1/forms/{id}/submissions/{submission}` before notifying chat, so restarts never double-post.
+2. **Dark Cockpit:** 0 new submissions = complete silence in chat.
+3. **Deterministic pre-filter before LLM tokens:** Catches obvious SEO/crypto/messaging scams and `>= 4` link dumps at $0 cost.
+4. **Prompt-injection fencing:** Untrusted visitor fields are stripped of control characters and closing tags and wrapped inside `<untrusted_content>...</untrusted_content>`.
+5. **Reversible self-hardening anti-spam:** High-confidence spam (`>= 0.95`) is moved to FormHaven's Spam tab (never deleted) and blocks the sender account-wide (`scope: "account"`). Optional `AUTO_ADD_SPAM_RULES=true` also appends narrow phrases via `POST /api/v1/spam-rules`. Restore any false positive with `not_spam`.
+6. **P1 escalation:** `billing` and `legal` submissions are automatically promoted to `urgency: "p1"`, starred as `important` in FormHaven, and `@mention` `CHAT_MENTION` in Slack, Mattermost, or Discord.
+7. **No spam quota burn:** Submissions caught by FormHaven's Layer 1 filters (`_gotcha`, invisible SHA-256 `bot_check`, `allowed_domains`, paste-host blocklist, cross-form wave filter) never enter this worker and never count toward your monthly quota.

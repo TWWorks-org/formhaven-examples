@@ -1,0 +1,19 @@
+# Copy to /etc/systemd/system/formhaven-triage.service
+# Update WorkingDirectory and User to match your VPS.
+# Enable with:
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now formhaven-triage.timer
+
+[Unit]
+Description=FormHaven AI Triage Worker (one-shot)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=www-data
+WorkingDirectory=/opt/formhaven-triage
+EnvironmentFile=/opt/formhaven-triage/.env
+ExecStart=/usr/bin/node --experimental-strip-types /opt/formhaven-triage/worker.ts
+StandardOutput=journal
+StandardError=journal

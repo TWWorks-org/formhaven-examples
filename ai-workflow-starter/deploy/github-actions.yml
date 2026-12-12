@@ -1,0 +1,48 @@
+# Drop-in GitHub Actions workflow (free, no VPS required).
+# Copy to `.github/workflows/formhaven-triage.yml` in your repo,
+# place `worker.ts` + `agent/` in `triage-agent/`, and add repository secrets:
+#   - FORMHAVEN_API_KEY
+#   - OPENAI_API_KEY (or ANTHROPIC_API_KEY / GEMINI_API_KEY)
+#   - CHAT_WEBHOOK_URL (optional)
+
+name: FormHaven AI Triage
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+    - cron: '0 8 * * 1' # Monday 08:00 UTC weekly scorecard
+  workflow_dispatch:
+
+concurrency:
+  group: formhaven-triage
+  cancel-in-progress: false
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run triage pass
+        env:
+          FORMHAVEN_API_KEY: ${{ secrets.FORMHAVEN_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CHAT_WEBHOOK_URL: ${{ secrets.CHAT_WEBHOOK_URL }}
+          PRODUCT_NAME: My Product
+          SHADOW_MODE: 'false'
+        run: node --experimental-strip-types triage-agent/worker.ts
+
+      - name: Weekly scorecard (Mondays)
+        if: github.event.schedule == '0 8 * * 1'
+        env:
+          FORMHAVEN_API_KEY: ${{ secrets.FORMHAVEN_API_KEY }}
+          CHAT_WEBHOOK_URL: ${{ secrets.CHAT_WEBHOOK_URL }}
+          PRODUCT_NAME: My Product
+          SHADOW_MODE: 'false'
+        run: node --experimental-strip-types triage-agent/worker.ts --scorecard
