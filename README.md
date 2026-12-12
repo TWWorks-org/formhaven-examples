@@ -4,9 +4,8 @@ Client-side starter templates, AI coding agent rules, and reproducible EU form-b
 
 ## Contents
 
-- \eu-form-backend-audit/\: Reproducible Node script and raw CSV auditing 18 form backends for TLS edge provider, ASN, and US-processor exposure.
-- \i-workflow-starter/\: Cloudflare/HTTP webhook worker starter for AI intake triage.
-- \stro-starter/\: Astro contact form component wired to FormHaven.
-- \lovable-starter/\: React/Lovable contact form component and prompt.
-- \cursor-claude-rules/\: Cursor rules, Claude snippet, and MCP config for FormHaven.
-
+- `eu-form-backend-audit/`: Reproducible Node script and raw CSV auditing 18 form backends for TLS edge provider, ASN, and US-processor exposure.
+- `ai-workflow-starter/`: TypeScript webhook worker starter for AI intake triage.
+- `astro-starter/`: Astro contact form component wired to FormHaven.
+- `lovable-starter/`: React/Lovable contact form component and prompt.
+- `cursor-claude-rules/`: Cursor rules, Claude snippet, and MCP config for FormHaven.
