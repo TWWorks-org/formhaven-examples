@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "formhaven": {
+      "type": "http",
+      "url": "https://formhaven.net/mcp"
+    }
+  }
+}

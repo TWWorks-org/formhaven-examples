@@ -1,0 +1,8 @@
+{
+  "name": "formhaven",
+  "displayName": "FormHaven",
+  "version": "1.0.0",
+  "description": "EU-only form backend MCP server and starter skill for AI coding agents.",
+  "homepage": "https://formhaven.net",
+  "mcpServers": "../.mcp.json"
+}

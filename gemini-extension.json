@@ -1,0 +1,10 @@
+{
+  "name": "formhaven",
+  "version": "1.0.0",
+  "description": "EU-only form backend MCP server for creating static-site contact forms, configuring spam filtering, and generating GDPR privacy paragraphs.",
+  "mcpServers": {
+    "formhaven": {
+      "httpUrl": "https://formhaven.net/mcp"
+    }
+  }
+}

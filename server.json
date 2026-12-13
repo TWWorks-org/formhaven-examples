@@ -1,0 +1,13 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "net.formhaven/mcp",
+  "description": "EU-only form backend MCP server for AI agents: create forms, filter spam, and fetch GDPR text.",
+  "version": "1.0.0",
+  "websiteUrl": "https://formhaven.net",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://formhaven.net/mcp"
+    }
+  ]
+}
