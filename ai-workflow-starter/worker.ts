@@ -116,8 +116,21 @@ const AUTO_ADD_SPAM_RULES = (process.env.AUTO_ADD_SPAM_RULES || 'false').toLower
 const MAX_PER_RUN = Math.max(1, Number(process.env.MAX_PER_RUN || '10'));
 const POLL_INTERVAL_SECONDS = Math.max(15, Number(process.env.POLL_INTERVAL_SECONDS || '120'));
 const WEBHOOK_SECRET = (process.env.FORMHAVEN_WEBHOOK_SECRET || '').trim();
+const WEBHOOK_SECRETS: Record<string, string> = Object.fromEntries(
+  (process.env.FORMHAVEN_WEBHOOK_SECRETS || '')
+    .split(',')
+    .map((entry) => {
+      const idx = entry.indexOf('=');
+      if (idx <= 0) return null;
+      const k = entry.slice(0, idx).trim();
+      const v = entry.slice(idx + 1).trim();
+      return k && v ? ([k, v] as const) : null;
+    })
+    .filter((kv): kv is readonly [string, string] => kv !== null),
+);
 const WEBHOOK_PORT = Number(process.env.PORT || '3000');
 const WEBHOOK_PATH = process.env.WEBHOOK_PATH || '/webhooks/formhaven';
+const MAX_TRIAGE_NOTE_LENGTH = 1000;
 const ALLOWED_FORM_IDS = new Set(
   (process.env.FORM_IDS || '')
     .split(',')
@@ -203,35 +216,111 @@ function resolveLlmConfig(): LlmConfig | null {
   return null;
 }
 
+class FormHavenApiError extends Error {
+  readonly status: number;
+  readonly method: string;
+  readonly path: string;
+  readonly apiMessage: string;
+
+  constructor(status: number, method: string, path: string, apiMessage: string) {
+    super(`FormHaven API ${method} ${path} failed (${status}): ${apiMessage}`);
+    this.name = 'FormHavenApiError';
+    this.status = status;
+    this.method = method;
+    this.path = path;
+    this.apiMessage = apiMessage;
+  }
+}
+
 async function fhFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${BASE_URL}${path}`, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${API_KEY}`,
-      Accept: 'application/json',
-      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-      ...(init.headers || {}),
-    },
-    signal: AbortSignal.timeout(20_000),
-  });
+  const method = (init.method || 'GET').toUpperCase();
+  const maxAttempts = 3;
 
-  const text = await res.text();
-  let parsed: unknown;
-  try {
-    parsed = text ? JSON.parse(text) : {};
-  } catch {
-    parsed = { message: text };
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const res = await fetch(`${BASE_URL}${path}`, {
+      ...init,
+      headers: {
+        Authorization: `Bearer ${API_KEY}`,
+        Accept: 'application/json',
+        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(init.headers || {}),
+      },
+      signal: AbortSignal.timeout(20_000),
+    });
+
+    if (res.status === 429 && attempt < maxAttempts) {
+      const retryAfterRaw = res.headers.get('retry-after');
+      const retryAfterSec = retryAfterRaw ? Number(retryAfterRaw) : NaN;
+      const delayMs =
+        Number.isFinite(retryAfterSec) && retryAfterSec > 0
+          ? Math.min(10_000, Math.round(retryAfterSec * 1000))
+          : Math.min(10_000, 1000 * 2 ** (attempt - 1));
+      await new Promise((r) => setTimeout(r, delayMs));
+      continue;
+    }
+
+    const text = await res.text();
+    let parsed: unknown;
+    try {
+      parsed = text ? JSON.parse(text) : {};
+    } catch {
+      parsed = { message: text };
+    }
+
+    if (!res.ok) {
+      const msg =
+        typeof parsed === 'object' && parsed !== null && 'message' in parsed
+          ? String((parsed as { message: unknown }).message)
+          : text;
+      throw new FormHavenApiError(res.status, method, path, msg);
+    }
+
+    return parsed as T;
   }
 
-  if (!res.ok) {
-    const msg =
-      typeof parsed === 'object' && parsed !== null && 'message' in parsed
-        ? String((parsed as { message: unknown }).message)
-        : text;
-    throw new Error(`FormHaven API ${init.method || 'GET'} ${path} failed (${res.status}): ${msg}`);
+  throw new FormHavenApiError(429, method, path, 'Rate limit retry budget exhausted');
+}
+
+async function fetchUntriagedBatch(maxTotal: number): Promise<Submission[]> {
+  const fetchCursor = async (formId?: string, limit = maxTotal): Promise<Submission[]> => {
+    const rows: Submission[] = [];
+    let afterId = 0;
+    while (rows.length < limit) {
+      const perPage = Math.min(100, limit - rows.length);
+      const q = new URLSearchParams({
+        spam: '0',
+        triage_status: 'new',
+        order: 'asc',
+        per_page: String(perPage),
+      });
+      if (formId) q.set('form_id', formId);
+      if (afterId > 0) q.set('after_id', String(afterId));
+
+      const page = await fhFetch<{ data: Submission[] }>(`/api/v1/submissions?${q.toString()}`);
+      if (page.data.length === 0) break;
+      rows.push(...page.data);
+      const lastId = page.data[page.data.length - 1]?.id ?? 0;
+      if (lastId <= afterId || page.data.length < perPage) break;
+      afterId = lastId;
+    }
+    return rows;
+  };
+
+  if (ALLOWED_FORM_IDS.size > 0) {
+    const perForm = await Promise.all([...ALLOWED_FORM_IDS].map((id) => fetchCursor(id, maxTotal)));
+    return perForm
+      .flat()
+      .sort((a, b) => a.id - b.id)
+      .slice(0, maxTotal);
   }
 
-  return parsed as T;
+  return fetchCursor(undefined, maxTotal);
+}
+
+function truncateNote(text: string): string {
+  const clean = text.trim();
+  if (clean.length <= MAX_TRIAGE_NOTE_LENGTH) return clean;
+  return `${clean.slice(0, MAX_TRIAGE_NOTE_LENGTH - 3).trimEnd()}...`;
 }
 
 function flattenFields(fields: Record<string, string | string[]>): string {
@@ -504,15 +593,45 @@ async function quarantineAndHarden(
   }
 }
 
+let activeTick: Promise<TickResult> | null = null;
+let rerunQueued = false;
+
 async function runTriageTick(verbose = false): Promise<TickResult> {
+  if (activeTick) {
+    rerunQueued = true;
+    return activeTick;
+  }
+
+  activeTick = (async () => {
+    let total = await runTriageTickUnlocked(verbose);
+    while (rerunQueued) {
+      rerunQueued = false;
+      const next = await runTriageTickUnlocked(verbose);
+      total = {
+        checked: total.checked + next.checked,
+        autoSpammed: total.autoSpammed + next.autoSpammed,
+        triaged: total.triaged + next.triaged,
+        escalatedP1: total.escalatedP1 + next.escalatedP1,
+        shadowLogged: total.shadowLogged + next.shadowLogged,
+        skippedNoLlm: total.skippedNoLlm + next.skippedNoLlm,
+      };
+    }
+    return total;
+  })().finally(() => {
+    activeTick = null;
+    rerunQueued = false;
+  });
+
+  return activeTick;
+}
+
+async function runTriageTickUnlocked(verbose = false): Promise<TickResult> {
   if (!API_KEY) throw new Error('Set FORMHAVEN_API_KEY in .env or environment before running.');
 
   const llm = resolveLlmConfig();
-  const feed = await fhFetch<{ data: Submission[] }>(
-    `/api/v1/submissions?spam=0&triage_status=new&order=asc&per_page=${MAX_PER_RUN}`,
-  );
+  const inbox = await fetchUntriagedBatch(MAX_PER_RUN);
 
-  const candidates = feed.data.filter((sub) => {
+  const candidates = inbox.filter((sub) => {
     const formId = sub.form?.id || '';
     if (ALLOWED_FORM_IDS.size > 0 && !ALLOWED_FORM_IDS.has(formId)) return false;
     return Boolean(formId);
@@ -566,7 +685,7 @@ async function runTriageTick(verbose = false): Promise<TickResult> {
       continue;
     }
 
-    const note = `${result.urgency.toUpperCase()} | ${result.summary}`;
+    const note = truncateNote(`${result.urgency.toUpperCase()} | ${result.summary}`);
     const isP1 = result.urgency === 'p1' || result.category === 'billing' || result.category === 'legal';
 
     if (SHADOW_MODE) {
@@ -580,15 +699,23 @@ async function runTriageTick(verbose = false): Promise<TickResult> {
       continue;
     }
 
-    // Write triage state back to FormHaven first (FormHaven acts as the blackboard).
-    await fhFetch(`/api/v1/forms/${encodeURIComponent(formId)}/submissions/${sub.id}`, {
-      method: 'PATCH',
-      body: JSON.stringify({
-        triage_status: 'triaged',
-        triage_category: result.category,
-        triage_note: note,
-      }),
-    });
+    // Atomic CAS claim on FormHaven: refuses to overwrite if a human or parallel run already triaged it.
+    try {
+      await fhFetch(`/api/v1/forms/${encodeURIComponent(formId)}/submissions/${sub.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          triage_status: 'triaged',
+          triage_category: result.category,
+          triage_note: note,
+          expected_triage_status: 'new',
+        }),
+      });
+    } catch (err) {
+      if (err instanceof FormHavenApiError && err.status === 409) {
+        continue;
+      }
+      throw err;
+    }
 
     if (isP1) {
       await fhFetch(`/api/v1/forms/${encodeURIComponent(formId)}/submissions/moderate`, {
@@ -597,8 +724,6 @@ async function runTriageTick(verbose = false): Promise<TickResult> {
       });
       stats.escalatedP1++;
     }
-
-    stats.triaged++;
 
     const badge = isP1
       ? `${formatMention()}[P1 ${result.category.toUpperCase()}]`
@@ -612,7 +737,18 @@ async function runTriageTick(verbose = false): Promise<TickResult> {
       result.draft_reply ? `\nSuggested reply:\n${result.draft_reply}` : '',
     ].filter(Boolean);
 
-    await notifyChat(lines.join('\n'));
+    try {
+      await notifyChat(lines.join('\n'));
+    } catch (chatErr) {
+      // Roll back CAS claim to 'new' so the next poll retries instead of silently dropping the message.
+      await fhFetch(`/api/v1/forms/${encodeURIComponent(formId)}/submissions/${sub.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ triage_status: 'new', expected_triage_status: 'triaged' }),
+      }).catch(() => undefined);
+      throw chatErr;
+    }
+
+    stats.triaged++;
   }
 
   return stats;
@@ -710,21 +846,47 @@ function sendJson(res: ServerResponse, status: number, body: Record<string, unkn
   res.end(JSON.stringify(body));
 }
 
-function startWebhookServer(): void {
-  if (!API_KEY) throw new Error('Set FORMHAVEN_API_KEY before starting --webhook.');
-  if (!WEBHOOK_SECRET) {
-    throw new Error('Set FORMHAVEN_WEBHOOK_SECRET before starting --webhook.');
+export function verifyFormHavenSignatureAny(
+  rawBody: string,
+  signatureHeader: string,
+  singleSecret = WEBHOOK_SECRET,
+  secretMap = WEBHOOK_SECRETS,
+  nowSec = Math.floor(Date.now() / 1000),
+  toleranceSec = 300,
+): boolean {
+  let formId: string | undefined;
+  try {
+    const parsed = rawBody.trim() ? (JSON.parse(rawBody) as { form?: { id?: unknown } }) : null;
+    if (typeof parsed?.form?.id === 'string' && parsed.form.id.trim()) {
+      formId = parsed.form.id.trim();
+    }
+  } catch {
+    // Fall through to checking configured secrets against rawBody.
   }
 
-  let running: Promise<TickResult> | null = null;
-  const triggerTick = (): Promise<TickResult> => {
-    if (!running) {
-      running = runTriageTick(true).finally(() => {
-        running = null;
-      });
+  if (formId && secretMap[formId]) {
+    return verifyFormHavenSignature(rawBody, signatureHeader, secretMap[formId], nowSec, toleranceSec);
+  }
+
+  const candidates = new Set<string>();
+  if (singleSecret) candidates.add(singleSecret);
+  for (const s of Object.values(secretMap)) {
+    if (s) candidates.add(s);
+  }
+
+  for (const secret of candidates) {
+    if (verifyFormHavenSignature(rawBody, signatureHeader, secret, nowSec, toleranceSec)) {
+      return true;
     }
-    return running;
-  };
+  }
+  return false;
+}
+
+function startWebhookServer(): void {
+  if (!API_KEY) throw new Error('Set FORMHAVEN_API_KEY before starting --webhook.');
+  if (!WEBHOOK_SECRET && Object.keys(WEBHOOK_SECRETS).length === 0) {
+    throw new Error('Set FORMHAVEN_WEBHOOK_SECRET (or FORMHAVEN_WEBHOOK_SECRETS) before starting --webhook.');
+  }
 
   const server = createServer(async (req, res) => {
     const url = (req.url || '').split('?')[0];
@@ -742,7 +904,7 @@ function startWebhookServer(): void {
     try {
       const rawBody = await readRequestBody(req);
       const sig = String(req.headers['formhaven-signature'] || '');
-      if (!verifyFormHavenSignature(rawBody, sig, WEBHOOK_SECRET)) {
+      if (!verifyFormHavenSignatureAny(rawBody, sig)) {
         sendJson(res, 401, { error: 'Invalid FormHaven-Signature' });
         return;
       }
@@ -758,8 +920,11 @@ function startWebhookServer(): void {
         return;
       }
 
-      const stats = await triggerTick();
-      sendJson(res, 200, { ok: true, stats });
+      // Acknowledge immediately (<10s FormHaven timeout) and run single-flight triage asynchronously.
+      void runTriageTick(true).catch((err) => {
+        console.error('[webhook] async triage error:', err);
+      });
+      sendJson(res, 202, { ok: true, status: 'accepted' });
     } catch (err) {
       console.error('[webhook] error:', err);
       sendJson(res, 500, { error: 'Internal error' });

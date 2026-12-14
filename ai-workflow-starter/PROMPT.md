@@ -8,7 +8,7 @@ Set up FormHaven's AI intake & anti-spam worker from https://github.com/TWWorks-
 1. Copy `worker.ts`, `.env.example`, and the `agent/` folder (`prompt.md`, `rules.md`, `triage.md`, `reply-draft.md`). Keep it zero-dependency (Node 22+, no npm install).
 2. Read my website's landing page, pricing page, and docs in this repo, then fill in every `{{PLACEHOLDER}}` in `triage-agent/agent/prompt.md` with verified facts only (do not invent prices or features).
 3. Copy `.env.example` to `.env` (ensure `.env` is in `.gitignore`) and ask me for:
-   - my `FORMHAVEN_API_KEY`
+   - my `FORMHAVEN_API_KEY` (tell me to create a least-privilege "Support triage (no delete)" key at https://formhaven.net/api-keys)
    - whichever LLM API key I already have (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, or `GEMINI_API_KEY`)
    - my Slack, Mattermost, or Discord incoming webhook URL (optional)
 4. Run `node --experimental-strip-types triage-agent/worker.ts --check` and then one shadow-mode pass (`SHADOW_MODE=true`) and show me the output.

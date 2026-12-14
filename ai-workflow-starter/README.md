@@ -8,7 +8,7 @@ Copy the prompt in [PROMPT.md](./PROMPT.md) into Claude Code, Cursor, Codex, or 
 
 ## Option 2: Manual quick start (2 keys, 3 commands)
 
-Requirements: Node.js 22+, a FormHaven API key, and any LLM key (OpenAI, Anthropic, Gemini, OpenRouter, or local Ollama).
+Requirements: Node.js 22+, a FormHaven API key (use a least-privilege **Support triage (no delete)** key from [formhaven.net/api-keys](https://formhaven.net/api-keys)), and any LLM key (OpenAI, Anthropic, Gemini, OpenRouter, or local Ollama).
 
 ```bash
 cd ai-workflow-starter
@@ -49,15 +49,16 @@ ai-workflow-starter/
 | `node --experimental-strip-types worker.ts --check` | Preflight check for FormHaven API, LLM provider, and optional chat webhook (`--ping-chat` sends a test message). |
 | `node --experimental-strip-types worker.ts` | One-shot poll. Ideal for cron, systemd timers, or GitHub Actions. |
 | `node --experimental-strip-types worker.ts --watch` | Long-running poller every `POLL_INTERVAL_SECONDS` (default 120s). |
-| `node --experimental-strip-types worker.ts --webhook` | Instant signed webhook server verifying `FormHaven-Signature: t=...,v1=...` (HMAC-SHA256 + 5-min replay window). |
+| `node --experimental-strip-types worker.ts --webhook` | Instant signed webhook server verifying `FormHaven-Signature: t=...,v1=...` (supports `FORMHAVEN_WEBHOOK_SECRET` or per-form `FORMHAVEN_WEBHOOK_SECRETS`), returns `202 Accepted` immediately so FormHaven's 10s webhook timeout is never tripped, and runs single-flight triage in the background. Keep `webhook_format` as `auto` or `json` on the form. |
 | `node --experimental-strip-types worker.ts --scorecard` | Prints (and posts to chat when live) a 7-day intake, spam, reply, and P1 summary. |
 
 ## How it works
 
-1. **FormHaven is the blackboard (no database):** Polls `GET /api/v1/submissions?spam=0&triage_status=new&order=asc` and writes `triage_status: "triaged"`, `triage_category`, and `triage_note` back via `PATCH /api/v1/forms/{id}/submissions/{submission}` before notifying chat, so restarts never double-post.
+1. **FormHaven is the blackboard (no database, CAS-protected):** Cursor-paginates `GET /api/v1/submissions?spam=0&triage_status=new&order=asc` (with `after_id` and per-`form_id` scoping when `FORM_IDS` is set, plus `429 Retry-After` backoff) and atomically claims each row with `expected_triage_status: "new"` (`409 Conflict` skips already-handled items without overwriting human edits). If chat notification fails, the worker rolls `triage_status` back to `"new"` so the next run recovers cleanly.
 2. **Dark Cockpit:** 0 new submissions = complete silence in chat.
 3. **Deterministic pre-filter before LLM tokens:** Catches obvious SEO/crypto/messaging scams and `>= 4` link dumps at $0 cost.
 4. **Prompt-injection fencing:** Untrusted visitor fields are stripped of control characters and closing tags and wrapped inside `<untrusted_content>...</untrusted_content>`.
-5. **Reversible self-hardening anti-spam:** High-confidence spam (`>= 0.95`) is moved to FormHaven's Spam tab (never deleted) and blocks the sender account-wide (`scope: "account"`). Optional `AUTO_ADD_SPAM_RULES=true` also appends narrow phrases via `POST /api/v1/spam-rules`. Restore any false positive with `not_spam`.
+5. **Reversible self-hardening anti-spam:** High-confidence spam (`>= 0.95`) is moved to FormHaven's Spam tab (never deleted) and blocks the sender account-wide (`scope: "account"`). Optional `AUTO_ADD_SPAM_RULES=true` also appends narrow phrases via `POST /api/v1/spam-rules`. Restore any false positive with `not_spam` (which also marks it `triaged` so agents never re-auto-spam it).
+6. **Least-privilege API key:** Create a **Support triage (no delete)** key in FormHaven so the worker can read/triage/moderate and manage spam rules without permission to edit/delete forms, change recipients, or permanently delete submissions.
 6. **P1 escalation:** `billing` and `legal` submissions are automatically promoted to `urgency: "p1"`, starred as `important` in FormHaven, and `@mention` `CHAT_MENTION` in Slack, Mattermost, or Discord.
 7. **No spam quota burn:** Submissions caught by FormHaven's Layer 1 filters (`_gotcha`, invisible SHA-256 `bot_check`, `allowed_domains`, paste-host blocklist, cross-form wave filter) never enter this worker and never count toward your monthly quota.
