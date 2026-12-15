@@ -92,6 +92,7 @@ interface TickResult {
   escalatedP1: number;
   shadowLogged: number;
   skippedNoLlm: number;
+  failed: number;
 }
 
 const VALID_CATEGORIES = new Set<Category>([
@@ -407,16 +408,98 @@ function buildSystemPrompt(): string {
     .join('\n\n');
 }
 
-function extractJsonObject(raw: string): Record<string, unknown> {
+const CLASSIFICATION_SCHEMA: Record<string, unknown> = {
+  type: 'object',
+  properties: {
+    category: {
+      type: 'string',
+      enum: ['spam', 'support', 'bug', 'feedback', 'billing', 'legal', 'lead'],
+    },
+    urgency: {
+      type: 'string',
+      enum: ['low', 'normal', 'high', 'p1'],
+    },
+    is_spam: { type: 'boolean' },
+    spam_confidence: { type: 'number' },
+    spam_reason: { type: 'string' },
+    summary: { type: 'string' },
+    draft_reply: { type: 'string' },
+    suggested_spam_rule: { type: 'string' },
+  },
+  required: ['category', 'urgency', 'is_spam', 'spam_confidence', 'summary'],
+};
+
+function escapeControlCharsInJsonStrings(text: string): string {
+  let out = '';
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inString) {
+      if (escaped) {
+        out += ch;
+        escaped = false;
+        continue;
+      }
+      if (ch === '\\') {
+        out += ch;
+        escaped = true;
+        continue;
+      }
+      if (ch === '"') {
+        out += ch;
+        inString = false;
+        continue;
+      }
+      const code = ch.charCodeAt(0);
+      if (code < 0x20) {
+        if (ch === '\n') out += '\\n';
+        else if (ch === '\r') out += '\\r';
+        else if (ch === '\t') out += '\\t';
+        else out += `\\u${code.toString(16).padStart(4, '0')}`;
+        continue;
+      }
+      out += ch;
+    } else {
+      if (ch === '"') inString = true;
+      out += ch;
+    }
+  }
+  return out;
+}
+
+function tryParseJsonObject(candidate: string): Record<string, unknown> | null {
+  for (const text of [candidate, escapeControlCharsInJsonStrings(candidate)]) {
+    try {
+      const parsed = JSON.parse(text) as unknown;
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return parsed as Record<string, unknown>;
+      }
+    } catch {
+      // Try next candidate
+    }
+  }
+  return null;
+}
+
+export function extractJsonObject(raw: string): Record<string, unknown> {
   const trimmed = raw.trim();
+  const direct = tryParseJsonObject(trimmed);
+  if (direct) return direct;
+
   const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
   const candidate = fenced ? fenced[1].trim() : trimmed;
+  const parsedCandidate = tryParseJsonObject(candidate);
+  if (parsedCandidate) return parsedCandidate;
+
   const start = candidate.indexOf('{');
   const end = candidate.lastIndexOf('}');
-  if (start === -1 || end === -1 || end < start) {
-    throw new Error('Classifier LLM did not return a JSON object');
+  if (start !== -1 && end > start) {
+    const slice = candidate.slice(start, end + 1);
+    const parsedSlice = tryParseJsonObject(slice);
+    if (parsedSlice) return parsedSlice;
   }
-  return JSON.parse(candidate.slice(start, end + 1)) as Record<string, unknown>;
+  throw new Error('Classifier LLM did not return a valid JSON object');
 }
 
 async function callLlm(llm: LlmConfig, system: string, user: string): Promise<string> {
@@ -434,13 +517,27 @@ async function callLlm(llm: LlmConfig, system: string, user: string): Promise<st
         temperature: 0,
         system,
         messages: [{ role: 'user', content: user }],
+        tools: [
+          {
+            name: 'structured_output',
+            description: 'Return the structured triage classification JSON matching the required schema.',
+            input_schema: CLASSIFICATION_SCHEMA,
+          },
+        ],
+        tool_choice: { type: 'tool', name: 'structured_output' },
       }),
       signal: AbortSignal.timeout(30_000),
     });
     if (!res.ok) throw new Error(`Anthropic ${res.status}: ${await res.text()}`);
-    const data = (await res.json()) as { content: Array<{ type: string; text?: string }> };
+    const data = (await res.json()) as {
+      content: Array<{ type: string; text?: string; name?: string; input?: unknown }>;
+    };
+    const toolBlock = data.content.find(
+      (c) => c.type === 'tool_use' && c.name === 'structured_output' && c.input !== undefined,
+    );
+    if (toolBlock) return JSON.stringify(toolBlock.input);
     const text = data.content.find((c) => c.type === 'text')?.text;
-    if (!text) throw new Error('Anthropic returned empty text response');
+    if (!text) throw new Error('Anthropic returned empty response');
     return text;
   }
 
@@ -455,6 +552,7 @@ async function callLlm(llm: LlmConfig, system: string, user: string): Promise<st
         generationConfig: {
           temperature: 0,
           responseMimeType: 'application/json',
+          responseSchema: CLASSIFICATION_SCHEMA,
         },
       }),
       signal: AbortSignal.timeout(30_000),
@@ -501,8 +599,24 @@ async function classifySubmission(llm: LlmConfig, sub: Submission): Promise<Clas
     fenceSubmission(sub),
   ].join('\n');
 
-  const raw = await callLlm(llm, system, user);
-  const parsed = extractJsonObject(raw);
+  let parsed: Record<string, unknown> | null = null;
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const promptUser =
+      attempt === 0
+        ? user
+        : `${user}\n\nYour previous output was not valid JSON. Return ONLY a raw JSON object matching the schema.`;
+    const raw = await callLlm(llm, system, promptUser);
+    try {
+      parsed = extractJsonObject(raw);
+      break;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  if (!parsed) {
+    throw lastErr instanceof Error ? lastErr : new Error('Classifier LLM did not return valid JSON');
+  }
 
   const rawCat = String(parsed.category || 'support').toLowerCase().trim() as Category;
   const category: Category = VALID_CATEGORIES.has(rawCat) ? rawCat : 'support';
@@ -614,6 +728,7 @@ async function runTriageTick(verbose = false): Promise<TickResult> {
         escalatedP1: total.escalatedP1 + next.escalatedP1,
         shadowLogged: total.shadowLogged + next.shadowLogged,
         skippedNoLlm: total.skippedNoLlm + next.skippedNoLlm,
+        failed: total.failed + next.failed,
       };
     }
     return total;
@@ -644,6 +759,7 @@ async function runTriageTickUnlocked(verbose = false): Promise<TickResult> {
     escalatedP1: 0,
     shadowLogged: 0,
     skippedNoLlm: 0,
+    failed: 0,
   };
 
   // Dark Cockpit: 0 new untriaged submissions -> complete silence in chat.
@@ -672,7 +788,18 @@ async function runTriageTickUnlocked(verbose = false): Promise<TickResult> {
       continue;
     }
 
-    const result = await classifySubmission(llm, sub);
+    let result: Classification;
+    try {
+      result = await classifySubmission(llm, sub);
+    } catch (classifyErr) {
+      // Poison-pill isolation: never let one malformed LLM response stall newer submissions in the queue.
+      console.error(
+        `[error] #${sub.id} (${formName}) classification failed (skipping to protect queue):`,
+        classifyErr instanceof Error ? classifyErr.message : String(classifyErr),
+      );
+      stats.failed++;
+      continue;
+    }
 
     if (result.is_spam && result.spam_confidence >= AUTO_SPAM_THRESHOLD) {
       await quarantineAndHarden(
