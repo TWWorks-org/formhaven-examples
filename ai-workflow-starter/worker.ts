@@ -52,7 +52,7 @@ loadDotEnv();
 
 type Category = 'spam' | 'support' | 'bug' | 'feedback' | 'billing' | 'legal' | 'lead';
 type Urgency = 'low' | 'normal' | 'high' | 'p1';
-type LlmProvider = 'openai' | 'anthropic' | 'gemini' | 'openrouter' | 'openai-compatible';
+type LlmProvider = 'mistral' | 'scaleway' | 'openai' | 'anthropic' | 'gemini' | 'openrouter' | 'openai-compatible';
 
 interface Submission {
   id: number;
@@ -160,6 +160,28 @@ const OBVIOUS_SPAM_PATTERNS: Array<{ re: RegExp; reason: string }> = [
 
 function resolveLlmConfig(): LlmConfig | null {
   const explicit = (process.env.LLM_PROVIDER || '').trim().toLowerCase() as LlmProvider | '';
+
+  if (explicit === 'mistral' || (!explicit && process.env.MISTRAL_API_KEY)) {
+    const apiKey = (process.env.MISTRAL_API_KEY || process.env.LLM_API_KEY || '').trim();
+    if (!apiKey) return null;
+    return {
+      provider: 'mistral',
+      apiKey,
+      baseUrl: (process.env.LLM_BASE_URL || 'https://api.mistral.ai/v1').replace(/\/+$/, ''),
+      model: (process.env.MISTRAL_MODEL || process.env.LLM_MODEL || 'mistral-small-latest').trim(),
+    };
+  }
+
+  if (explicit === 'scaleway' || (!explicit && process.env.SCALEWAY_AI_API_KEY)) {
+    const apiKey = (process.env.SCALEWAY_AI_API_KEY || process.env.LLM_API_KEY || '').trim();
+    if (!apiKey) return null;
+    return {
+      provider: 'scaleway',
+      apiKey,
+      baseUrl: (process.env.LLM_BASE_URL || 'https://api.scaleway.ai/v1').replace(/\/+$/, ''),
+      model: (process.env.SCALEWAY_AI_MODEL || process.env.LLM_MODEL || 'mistral-small-3.2-24b-instruct-2506').trim(),
+    };
+  }
 
   if (explicit === 'anthropic' || (!explicit && process.env.ANTHROPIC_API_KEY)) {
     const apiKey = (process.env.ANTHROPIC_API_KEY || process.env.LLM_API_KEY || '').trim();
@@ -783,7 +805,9 @@ async function runTriageTickUnlocked(verbose = false): Promise<TickResult> {
     }
 
     if (!llm) {
-      console.log(`[skip] #${sub.id} (${formName}): set OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, or LLM_BASE_URL to classify.`);
+      console.log(
+        `[skip] #${sub.id} (${formName}): set MISTRAL_API_KEY, SCALEWAY_AI_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, or LLM_BASE_URL to classify.`,
+      );
       stats.skippedNoLlm++;
       continue;
     }
@@ -1088,7 +1112,9 @@ async function runCheck(pingChat: boolean): Promise<void> {
 
   const llm = resolveLlmConfig();
   if (!llm) {
-    console.log('[WARN] No LLM key set (OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY, or LLM_BASE_URL). Only deterministic spam filter will run.');
+    console.log(
+      '[WARN] No LLM key set (MISTRAL_API_KEY, SCALEWAY_AI_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY, or LLM_BASE_URL). Only deterministic spam filter will run.',
+    );
   } else {
     console.log(`[PASS] LLM configured: provider=${llm.provider} model=${llm.model}`);
   }

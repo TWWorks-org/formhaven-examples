@@ -8,12 +8,12 @@ Copy the prompt in [PROMPT.md](./PROMPT.md) into Claude Code, Cursor, Codex, or 
 
 ## Option 2: Manual quick start (2 keys, 3 commands)
 
-Requirements: Node.js 22+, a FormHaven API key (use a least-privilege **Support triage (no delete)** key from [formhaven.net/api-keys](https://formhaven.net/api-keys)), and any LLM key (OpenAI, Anthropic, Gemini, OpenRouter, or local Ollama).
+Requirements: Node.js 22+, a FormHaven API key (use a least-privilege **Support triage (no delete)** key from [formhaven.net/api-keys](https://formhaven.net/api-keys)), and any LLM key. For a 100% EU-hosted chain with no Cloudflare or US processors, use **Mistral AI** (`MISTRAL_API_KEY`), **Scaleway Generative APIs** (`SCALEWAY_AI_API_KEY`), or self-hosted Ollama/vLLM on an EU Linux VPS (`deploy/systemd.timer`). OpenAI, Anthropic, Gemini, and OpenRouter also work out of the box.
 
 ```bash
 cd ai-workflow-starter
 cp .env.example .env
-# Edit .env: set FORMHAVEN_API_KEY and ONE LLM key (OPENAI_API_KEY, ANTHROPIC_API_KEY, or GEMINI_API_KEY)
+# Edit .env: set FORMHAVEN_API_KEY and ONE LLM key (e.g. MISTRAL_API_KEY or SCALEWAY_AI_API_KEY for EU-only)
 
 # 1. Verify keys and connectivity
 node --experimental-strip-types worker.ts --check
@@ -38,8 +38,8 @@ ai-workflow-starter/
 │   └── reply-draft.md      # Plain-text reply template
 └── deploy/
     ├── github-actions.yml  # Free 15-minute cron on GitHub Actions (no VPS needed)
-    ├── systemd.service     # Linux VPS systemd unit
-    └── systemd.timer       # Linux VPS 2-minute timer
+    ├── systemd.service     # EU Linux VPS systemd unit (Hetzner, Scaleway, etc. - no Cloudflare needed)
+    └── systemd.timer       # EU Linux VPS 2-minute timer
 ```
 
 ## Run modes
