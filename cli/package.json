@@ -1,0 +1,47 @@
+{
+  "name": "formhaven",
+  "version": "0.1.0",
+  "description": "100% EU GDPR contact form backend CLI: reserve a form endpoint, generate Astro/React/Next/Hugo/HTML code, and wire FormHaven MCP in one command.",
+  "type": "module",
+  "bin": {
+    "formhaven": "bin/formhaven.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/cli.test.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "form-backend",
+    "contact-form",
+    "eu",
+    "gdpr",
+    "dsgvo",
+    "static-site",
+    "astro",
+    "nextjs",
+    "hugo",
+    "mcp",
+    "ai-agent",
+    "formspree-alternative",
+    "formhaven"
+  ],
+  "author": "TW Works <hello@formhaven.net>",
+  "license": "MIT",
+  "homepage": "https://formhaven.net",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TWWorks-org/formhaven-examples.git",
+    "directory": "cli"
+  },
+  "bugs": {
+    "url": "https://github.com/TWWorks-org/formhaven-examples/issues"
+  }
+}
