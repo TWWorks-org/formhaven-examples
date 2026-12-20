@@ -1,6 +1,10 @@
 {
   "name": "n8n-nodes-formhaven",
-  "version": "0.1.0",
+  "version": "0.1.1",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "description": "n8n community nodes for FormHaven (100% EU GDPR form backend: signed webhook trigger, submissions, privacy text, and delivery retries).",
   "keywords": [
     "n8n-community-node-package",
