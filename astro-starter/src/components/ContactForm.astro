@@ -6,9 +6,10 @@ interface Props {
   enableBotCheck?: boolean;
 }
 
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const {
   endpoint = import.meta.env.PUBLIC_FORMHAVEN_ENDPOINT ?? 'https://formhaven.net/f/YOUR_FORM_ID',
-  privacyHref = '/privacy',
+  privacyHref = `${base}/privacy`,
   enableBotCheck = true,
 } = Astro.props;
 ---

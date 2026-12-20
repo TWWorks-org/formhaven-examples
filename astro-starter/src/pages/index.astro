@@ -2,6 +2,7 @@
 import Layout from '../layouts/Layout.astro';
 import ContactForm from '../components/ContactForm.astro';
 
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const services = [
   {
     title: 'Static client websites',
@@ -37,7 +38,7 @@ const projects = [
       <a href="#contact" class="rounded-lg bg-white px-5 py-3 text-sm font-medium text-zinc-950 transition hover:bg-zinc-200">
         Start a project
       </a>
-      <a href="/privacy" class="rounded-lg border border-zinc-700 px-5 py-3 text-sm font-medium text-zinc-200 transition hover:border-zinc-500 hover:text-white">
+      <a href={`${base}/privacy`} class="rounded-lg border border-zinc-700 px-5 py-3 text-sm font-medium text-zinc-200 transition hover:border-zinc-500 hover:text-white">
         Inspect GDPR privacy page
       </a>
     </div>

@@ -10,6 +10,7 @@ const {
   title,
   description = 'Zero-cookie static agency starter built with Astro 5, Tailwind CSS 4, and FormHaven EU contact forms.',
 } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
 <!doctype html>
@@ -23,12 +24,12 @@ const {
   <body class="min-h-screen bg-white text-zinc-950 antialiased">
     <header class="border-b border-zinc-200 bg-white">
       <div class="flex items-center justify-between px-6 py-4 sm:px-8 xl:px-12">
-        <a href="/" class="font-semibold tracking-tight text-zinc-950">Nordic Studio</a>
+        <a href={`${base}/`} class="font-semibold tracking-tight text-zinc-950">Nordic Studio</a>
         <nav aria-label="Main navigation" class="flex items-center gap-6 text-sm text-zinc-600">
-          <a href="/#services" class="transition hover:text-zinc-950">Services</a>
-          <a href="/#work" class="transition hover:text-zinc-950">Work</a>
-          <a href="/privacy" class="transition hover:text-zinc-950">Privacy</a>
-          <a href="/contact" class="rounded-lg bg-zinc-950 px-3.5 py-2 font-medium text-white transition hover:bg-zinc-800">Contact</a>
+          <a href={`${base}/#services`} class="transition hover:text-zinc-950">Services</a>
+          <a href={`${base}/#work`} class="transition hover:text-zinc-950">Work</a>
+          <a href={`${base}/privacy`} class="transition hover:text-zinc-950">Privacy</a>
+          <a href={`${base}/contact`} class="rounded-lg bg-zinc-950 px-3.5 py-2 font-medium text-white transition hover:bg-zinc-800">Contact</a>
         </nav>
       </div>
     </header>
@@ -41,8 +42,8 @@ const {
       <div class="flex flex-wrap items-center justify-between gap-4 px-6 py-10 sm:px-8 xl:px-12">
         <p class="text-zinc-300">Nordic Studio · Static Astro starter · Zero cookies, zero US form processors.</p>
         <div class="flex items-center gap-6">
-          <a href="/contact" class="transition hover:text-white">Contact</a>
-          <a href="/privacy" class="transition hover:text-white">Privacy policy</a>
+          <a href={`${base}/contact`} class="transition hover:text-white">Contact</a>
+          <a href={`${base}/privacy`} class="transition hover:text-white">Privacy policy</a>
           <a href="https://formhaven.net" class="transition hover:text-white" rel="noopener">Forms by FormHaven (EU)</a>
         </div>
       </div>
