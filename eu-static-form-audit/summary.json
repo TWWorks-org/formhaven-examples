@@ -1,0 +1,30 @@
+{
+  "audited_at": "2026-12-20T18:03:07.127Z",
+  "sample_size": 41,
+  "sites_with_html_form": 7,
+  "sites_with_mailto_only": 9,
+  "sites_with_us_form_or_captcha_processor": 1,
+  "sites_missing_spf": 10,
+  "sites_missing_dmarc": 19,
+  "sites_missing_spf_or_dmarc": 20,
+  "backend_counts": {
+    "wordpress:Self-hosted": 1
+  },
+  "captcha_counts": {
+    "turnstile:US": 1
+  },
+  "tld_counts": {
+    "de": 13,
+    "fr": 3,
+    "es": 3,
+    "it": 3,
+    "ch": 4,
+    "fi": 1,
+    "nl": 5,
+    "eu": 4,
+    "at": 1,
+    "be": 1,
+    "no": 1,
+    "se": 2
+  }
+}
