@@ -1,0 +1,13 @@
+name: Scan n8n-nodes-formhaven
+
+on:
+  workflow_dispatch:
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npx -y @n8n/scan-community-package@beta n8n-nodes-formhaven
