@@ -1,0 +1,55 @@
+{
+  "name": "n8n-nodes-formhaven",
+  "version": "0.1.0",
+  "description": "n8n community nodes for FormHaven (100% EU GDPR form backend: signed webhook trigger, submissions, privacy text, and delivery retries).",
+  "keywords": [
+    "n8n-community-node-package",
+    "n8n",
+    "formhaven",
+    "form-backend",
+    "contact-form",
+    "eu",
+    "gdpr",
+    "dsgvo",
+    "webhook"
+  ],
+  "license": "MIT",
+  "homepage": "https://formhaven.net",
+  "author": {
+    "name": "TW Works",
+    "email": "hello@formhaven.net"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TWWorks-org/formhaven-examples.git",
+    "directory": "n8n-nodes-formhaven"
+  },
+  "main": "index.js",
+  "scripts": {
+    "build": "tsc && node scripts/copy-icons.mjs",
+    "test": "node --test test/signature.test.mjs"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [
+      "dist/credentials/FormHavenApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/FormHaven/FormHaven.node.js",
+      "dist/nodes/FormHaven/FormHavenTrigger.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "n8n-workflow": "^1.82.0",
+    "typescript": "^5.7.0"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  }
+}
