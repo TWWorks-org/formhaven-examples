@@ -13,7 +13,7 @@
  */
 
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,7 +52,7 @@ loadDotEnv();
 
 type Category = 'spam' | 'support' | 'bug' | 'feedback' | 'billing' | 'legal' | 'lead';
 type Urgency = 'low' | 'normal' | 'high' | 'p1';
-type LlmProvider = 'mistral' | 'scaleway' | 'openai' | 'anthropic' | 'gemini' | 'openrouter' | 'openai-compatible';
+type LlmProvider = 'mistral' | 'scaleway' | 'eu-openai-compatible';
 
 interface Submission {
   id: number;
@@ -132,12 +132,24 @@ const WEBHOOK_SECRETS: Record<string, string> = Object.fromEntries(
 const WEBHOOK_PORT = Number(process.env.PORT || '3000');
 const WEBHOOK_PATH = process.env.WEBHOOK_PATH || '/webhooks/formhaven';
 const MAX_TRIAGE_NOTE_LENGTH = 1000;
+const AUDIT_LOG_PATH = (process.env.AUDIT_LOG_PATH || join(SCRIPT_DIR, 'data', 'audit-log.jsonl')).trim();
+const DLQ_LOG_PATH = (process.env.DLQ_LOG_PATH || join(SCRIPT_DIR, 'data', 'dlq.jsonl')).trim();
 const ALLOWED_FORM_IDS = new Set(
   (process.env.FORM_IDS || '')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean),
 );
+
+function appendJsonl(filePath: string, record: Record<string, unknown>): void {
+  if (!filePath) return;
+  try {
+    mkdirSync(dirname(filePath), { recursive: true });
+    appendFileSync(filePath, `${JSON.stringify({ at: new Date().toISOString(), ...record })}\n`, 'utf8');
+  } catch (err) {
+    console.error(`[log] failed to append to ${filePath}:`, err);
+  }
+}
 
 const OBVIOUS_SPAM_PATTERNS: Array<{ re: RegExp; reason: string }> = [
   {
@@ -183,56 +195,12 @@ function resolveLlmConfig(): LlmConfig | null {
     };
   }
 
-  if (explicit === 'anthropic' || (!explicit && process.env.ANTHROPIC_API_KEY)) {
-    const apiKey = (process.env.ANTHROPIC_API_KEY || process.env.LLM_API_KEY || '').trim();
-    if (!apiKey) return null;
+  if (process.env.LLM_BASE_URL) {
     return {
-      provider: 'anthropic',
-      apiKey,
-      baseUrl: (process.env.LLM_BASE_URL || 'https://api.anthropic.com').replace(/\/+$/, ''),
-      model: (process.env.ANTHROPIC_MODEL || process.env.LLM_MODEL || 'claude-sonnet-4-5').trim(),
-    };
-  }
-
-  if (explicit === 'gemini' || (!explicit && process.env.GEMINI_API_KEY)) {
-    const apiKey = (process.env.GEMINI_API_KEY || process.env.LLM_API_KEY || '').trim();
-    if (!apiKey) return null;
-    return {
-      provider: 'gemini',
-      apiKey,
-      baseUrl: (process.env.LLM_BASE_URL || 'https://generativelanguage.googleapis.com').replace(/\/+$/, ''),
-      model: (process.env.GEMINI_MODEL || process.env.LLM_MODEL || 'gemini-2.5-flash').trim(),
-    };
-  }
-
-  if (explicit === 'openrouter' || (!explicit && process.env.OPENROUTER_API_KEY)) {
-    const apiKey = (process.env.OPENROUTER_API_KEY || process.env.LLM_API_KEY || '').trim();
-    if (!apiKey) return null;
-    return {
-      provider: 'openrouter',
-      apiKey,
-      baseUrl: (process.env.LLM_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\/+$/, ''),
-      model: (process.env.LLM_MODEL || 'openai/gpt-4o-mini').trim(),
-    };
-  }
-
-  if (explicit === 'openai' || (!explicit && process.env.OPENAI_API_KEY)) {
-    const apiKey = (process.env.OPENAI_API_KEY || process.env.LLM_API_KEY || '').trim();
-    if (!apiKey) return null;
-    return {
-      provider: 'openai',
-      apiKey,
-      baseUrl: (process.env.LLM_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, ''),
-      model: (process.env.OPENAI_MODEL || process.env.LLM_MODEL || 'gpt-4o-mini').trim(),
-    };
-  }
-
-  if (process.env.LLM_BASE_URL || process.env.LLM_API_KEY) {
-    return {
-      provider: 'openai-compatible',
+      provider: 'eu-openai-compatible',
       apiKey: (process.env.LLM_API_KEY || 'local').trim(),
-      baseUrl: (process.env.LLM_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, ''),
-      model: (process.env.LLM_MODEL || 'gpt-4o-mini').trim(),
+      baseUrl: process.env.LLM_BASE_URL.replace(/\/+$/, ''),
+      model: (process.env.LLM_MODEL || 'mistral-small').trim(),
     };
   }
 
@@ -352,14 +320,27 @@ function flattenFields(fields: Record<string, string | string[]>): string {
     .join('\n');
 }
 
-function deterministicPreCheck(sub: Submission): string | null {
+export function deterministicPreCheck(sub: Submission): string | null {
   const text = flattenFields(sub.fields);
   for (const { re, reason } of OBVIOUS_SPAM_PATTERNS) {
     if (re.test(text)) return reason;
   }
   const urls = text.match(/https?:\/\/[^\s<>"')]+/gi) || [];
   if (urls.length >= 4) {
-    return 'deterministic:excessive_links';
+    // Only flag as deterministic spam when URLs span > 2 distinct hosts.
+    // Legitimate customers often paste 4+ URLs from their own site or repository in a bug report.
+    const hosts = new Set(
+      urls.map((u) => {
+        try {
+          return new URL(u).hostname.toLowerCase();
+        } catch {
+          return u.toLowerCase();
+        }
+      }),
+    );
+    if (hosts.size > 2) {
+      return 'deterministic:excessive_links';
+    }
   }
   return null;
 }
@@ -525,70 +506,7 @@ export function extractJsonObject(raw: string): Record<string, unknown> {
 }
 
 async function callLlm(llm: LlmConfig, system: string, user: string): Promise<string> {
-  if (llm.provider === 'anthropic') {
-    const res = await fetch(`${llm.baseUrl}/v1/messages`, {
-      method: 'POST',
-      headers: {
-        'x-api-key': llm.apiKey,
-        'anthropic-version': '2023-06-01',
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: llm.model,
-        max_tokens: 1024,
-        temperature: 0,
-        system,
-        messages: [{ role: 'user', content: user }],
-        tools: [
-          {
-            name: 'structured_output',
-            description: 'Return the structured triage classification JSON matching the required schema.',
-            input_schema: CLASSIFICATION_SCHEMA,
-          },
-        ],
-        tool_choice: { type: 'tool', name: 'structured_output' },
-      }),
-      signal: AbortSignal.timeout(30_000),
-    });
-    if (!res.ok) throw new Error(`Anthropic ${res.status}: ${await res.text()}`);
-    const data = (await res.json()) as {
-      content: Array<{ type: string; text?: string; name?: string; input?: unknown }>;
-    };
-    const toolBlock = data.content.find(
-      (c) => c.type === 'tool_use' && c.name === 'structured_output' && c.input !== undefined,
-    );
-    if (toolBlock) return JSON.stringify(toolBlock.input);
-    const text = data.content.find((c) => c.type === 'text')?.text;
-    if (!text) throw new Error('Anthropic returned empty response');
-    return text;
-  }
-
-  if (llm.provider === 'gemini') {
-    const url = `${llm.baseUrl}/v1beta/models/${encodeURIComponent(llm.model)}:generateContent?key=${encodeURIComponent(llm.apiKey)}`;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: system }] },
-        contents: [{ role: 'user', parts: [{ text: user }] }],
-        generationConfig: {
-          temperature: 0,
-          responseMimeType: 'application/json',
-          responseSchema: CLASSIFICATION_SCHEMA,
-        },
-      }),
-      signal: AbortSignal.timeout(30_000),
-    });
-    if (!res.ok) throw new Error(`Gemini ${res.status}: ${await res.text()}`);
-    const data = (await res.json()) as {
-      candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-    };
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!text) throw new Error('Gemini returned empty text response');
-    return text;
-  }
-
-  // OpenAI, OpenRouter, Ollama, vLLM, or any OpenAI-compatible endpoint
+  // EU-hosted OpenAI-compatible chat completions (Mistral AI Paris, Scaleway Generative APIs Paris, or self-hosted EU Ollama/vLLM)
   const res = await fetch(`${llm.baseUrl}/chat/completions`, {
     method: 'POST',
     headers: {
@@ -683,12 +601,10 @@ function formatMention(): string {
 
 async function notifyChat(text: string): Promise<void> {
   if (!CHAT_WEBHOOK_URL) return;
-  const isDiscord = /discord(?:app)?\.com\/api\/webhooks\//i.test(CHAT_WEBHOOK_URL);
-  const body = isDiscord ? { content: text } : { text };
   const res = await fetch(CHAT_WEBHOOK_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ text }),
     signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) {
@@ -719,6 +635,16 @@ async function quarantineAndHarden(
       ids: [sub.id],
       scope: 'account',
     }),
+  });
+
+  appendJsonl(AUDIT_LOG_PATH, {
+    action: 'auto_spam',
+    formId,
+    formName: sub.form?.name || 'Form',
+    submissionId: sub.id,
+    replyTo: sub.reply_to,
+    reason,
+    suggestedRule,
   });
 
   if (AUTO_ADD_SPAM_RULES && suggestedRule) {
@@ -806,7 +732,7 @@ async function runTriageTickUnlocked(verbose = false): Promise<TickResult> {
 
     if (!llm) {
       console.log(
-        `[skip] #${sub.id} (${formName}): set MISTRAL_API_KEY, SCALEWAY_AI_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, or LLM_BASE_URL to classify.`,
+        `[skip] #${sub.id} (${formName}): set MISTRAL_API_KEY, SCALEWAY_AI_API_KEY, or an EU LLM_BASE_URL to classify.`,
       );
       stats.skippedNoLlm++;
       continue;
@@ -816,11 +742,20 @@ async function runTriageTickUnlocked(verbose = false): Promise<TickResult> {
     try {
       result = await classifySubmission(llm, sub);
     } catch (classifyErr) {
-      // Poison-pill isolation: never let one malformed LLM response stall newer submissions in the queue.
+      // Poison-pill isolation + dead-letter log: never let one malformed LLM response stall the queue or vanish silently.
+      const errMsg = classifyErr instanceof Error ? classifyErr.message : String(classifyErr);
       console.error(
-        `[error] #${sub.id} (${formName}) classification failed (skipping to protect queue):`,
-        classifyErr instanceof Error ? classifyErr.message : String(classifyErr),
+        `[error] #${sub.id} (${formName}) classification failed (logged to DLQ):`,
+        errMsg,
       );
+      appendJsonl(DLQ_LOG_PATH, {
+        source: 'classification',
+        formId,
+        formName,
+        submissionId: sub.id,
+        error: errMsg,
+        fields: sub.fields,
+      });
       stats.failed++;
       continue;
     }
@@ -918,8 +853,14 @@ async function runScorecard(): Promise<void> {
   ]);
 
   const weekAgoMs = Date.now() - 7 * 86_400_000;
-  const recentInbox = inbox.data.filter((s) => new Date(s.received_at).getTime() >= weekAgoMs);
-  const recentSpam = spam.data.filter((s) => new Date(s.received_at).getTime() >= weekAgoMs);
+  const matchesForm = (s: Submission): boolean =>
+    ALLOWED_FORM_IDS.size === 0 || ALLOWED_FORM_IDS.has(s.form?.id || '');
+  const recentInbox = inbox.data.filter(
+    (s) => matchesForm(s) && new Date(s.received_at).getTime() >= weekAgoMs,
+  );
+  const recentSpam = spam.data.filter(
+    (s) => matchesForm(s) && new Date(s.received_at).getTime() >= weekAgoMs,
+  );
 
   const openP1 = recentInbox.filter(
     (s) =>
@@ -1071,6 +1012,20 @@ function startWebhookServer(): void {
         return;
       }
 
+      const incomingFormId =
+        typeof (payload.form as { id?: unknown } | undefined)?.id === 'string'
+          ? String((payload.form as { id: string }).id).trim()
+          : '';
+      if (ALLOWED_FORM_IDS.size > 0 && (!incomingFormId || !ALLOWED_FORM_IDS.has(incomingFormId))) {
+        appendJsonl(DLQ_LOG_PATH, {
+          source: 'webhook_unmatched_form',
+          formId: incomingFormId || null,
+          submissionId: payload.id ?? null,
+        });
+        sendJson(res, 202, { ok: true, status: 'ignored_unmatched_form' });
+        return;
+      }
+
       // Acknowledge immediately (<10s FormHaven timeout) and run single-flight triage asynchronously.
       void runTriageTick(true).catch((err) => {
         console.error('[webhook] async triage error:', err);
@@ -1113,10 +1068,10 @@ async function runCheck(pingChat: boolean): Promise<void> {
   const llm = resolveLlmConfig();
   if (!llm) {
     console.log(
-      '[WARN] No LLM key set (MISTRAL_API_KEY, SCALEWAY_AI_API_KEY, OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY, or LLM_BASE_URL). Only deterministic spam filter will run.',
+      '[WARN] No EU LLM key set (MISTRAL_API_KEY, SCALEWAY_AI_API_KEY, or self-hosted EU LLM_BASE_URL). Only deterministic spam filter will run.',
     );
   } else {
-    console.log(`[PASS] LLM configured: provider=${llm.provider} model=${llm.model}`);
+    console.log(`[PASS] EU LLM configured: provider=${llm.provider} model=${llm.model}`);
   }
 
   if (!CHAT_WEBHOOK_URL) {
