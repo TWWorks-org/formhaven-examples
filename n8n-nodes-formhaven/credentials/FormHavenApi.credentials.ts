@@ -3,11 +3,13 @@ import type {
   ICredentialTestRequest,
   ICredentialType,
   INodeProperties,
+  Icon,
 } from 'n8n-workflow';
 
 export class FormHavenApi implements ICredentialType {
   name = 'formHavenApi';
   displayName = 'FormHaven API';
+  icon: Icon = { light: 'file:formhaven.svg', dark: 'file:formhaven.dark.svg' };
   documentationUrl = 'https://formhaven.net/guides/form-backend-for-ai-agents';
 
   properties: INodeProperties[] = [
@@ -18,7 +20,7 @@ export class FormHavenApi implements ICredentialType {
       typeOptions: { password: true },
       default: '',
       required: true,
-      description: 'API key from your FormHaven dashboard (Settings -> API keys) or a setup_key from POST /api/v1/start.',
+      description: 'API key from your FormHaven dashboard or a setup_key from POST /api/v1/start',
     },
     {
       displayName: 'Base URL',
@@ -26,7 +28,7 @@ export class FormHavenApi implements ICredentialType {
       type: 'string',
       default: 'https://formhaven.net',
       required: true,
-      description: 'FormHaven base URL (default: https://formhaven.net).',
+      description: 'FormHaven base URL',
     },
   ];
 

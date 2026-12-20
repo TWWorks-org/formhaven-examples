@@ -1,7 +1,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const src = path.resolve('nodes/FormHaven/formhaven.svg');
-const dst = path.resolve('dist/nodes/FormHaven/formhaven.svg');
-fs.mkdirSync(path.dirname(dst), { recursive: true });
-fs.copyFileSync(src, dst);
+const files = [
+  ['nodes/FormHaven/formhaven.svg', 'dist/nodes/FormHaven/formhaven.svg'],
+  ['nodes/FormHaven/formhaven.dark.svg', 'dist/nodes/FormHaven/formhaven.dark.svg'],
+  ['nodes/FormHaven/formhaven.svg', 'dist/credentials/formhaven.svg'],
+  ['nodes/FormHaven/formhaven.dark.svg', 'dist/credentials/formhaven.dark.svg'],
+];
+
+for (const [srcRel, dstRel] of files) {
+  const src = path.resolve(srcRel);
+  const dst = path.resolve(dstRel);
+  fs.mkdirSync(path.dirname(dst), { recursive: true });
+  fs.copyFileSync(src, dst);
+}

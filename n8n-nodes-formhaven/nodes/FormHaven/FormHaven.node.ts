@@ -11,14 +11,15 @@ export class FormHaven implements INodeType {
   description: INodeTypeDescription = {
     displayName: 'FormHaven',
     name: 'formHaven',
-    icon: 'file:formhaven.svg',
+    icon: { light: 'file:formhaven.svg', dark: 'file:formhaven.dark.svg' },
     group: ['transform'],
     version: 1,
     subtitle: '={{$parameter["operation"]}}',
-    description: 'Manage EU-hosted forms, read submissions, fetch GDPR privacy text, and retry failed deliveries in FormHaven.',
+    description: 'Manage EU-hosted forms, read submissions, fetch GDPR privacy text, and retry failed deliveries in FormHaven',
     defaults: {
       name: 'FormHaven',
     },
+    usableAsTool: true,
     inputs: [NodeConnectionTypes.Main],
     outputs: [NodeConnectionTypes.Main],
     credentials: [
@@ -35,12 +36,11 @@ export class FormHaven implements INodeType {
         noDataExpression: true,
         default: 'listForms',
         options: [
-          { name: 'List Forms', value: 'listForms', action: 'List all forms' },
           { name: 'Get Form', value: 'getForm', action: 'Get a form by ID' },
-          { name: 'List Submissions', value: 'listSubmissions', action: 'List submissions for a form' },
           { name: 'Get GDPR Privacy Text', value: 'getPrivacyText', action: 'Get generated GDPR privacy text' },
+          { name: 'List Forms', value: 'listForms', action: 'List all forms' },
+          { name: 'List Submissions', value: 'listSubmissions', action: 'List submissions for a form' },
           { name: 'Retry Undelivered Emails', value: 'retryDeliveries', action: 'Retry undelivered emails for a form' },
-          { name: 'Send Test Webhook', value: 'testWebhook', action: 'Send a test webhook event' },
         ],
       },
       {
@@ -51,43 +51,54 @@ export class FormHaven implements INodeType {
         required: true,
         displayOptions: {
           show: {
-            operation: ['getForm', 'listSubmissions', 'getPrivacyText', 'retryDeliveries', 'testWebhook'],
+            operation: ['getForm', 'listSubmissions', 'getPrivacyText', 'retryDeliveries'],
           },
         },
-        description: 'The FormHaven public form ID (the segment after /f/).',
+        description: 'The FormHaven public form ID (the segment after /f/)',
       },
       {
         displayName: 'Language',
         name: 'lang',
         type: 'options',
         default: 'en',
+        required: true,
         displayOptions: {
           show: {
             operation: ['getPrivacyText'],
           },
         },
         options: [
-          { name: 'English (en)', value: 'en' },
-          { name: 'Dutch (nl)', value: 'nl' },
-          { name: 'German (de)', value: 'de' },
-          { name: 'French (fr)', value: 'fr' },
-          { name: 'Spanish (es)', value: 'es' },
-          { name: 'Italian (it)', value: 'it' },
-          { name: 'Portuguese (pt)', value: 'pt' },
-          { name: 'Polish (pl)', value: 'pl' },
+          { name: 'Dutch', value: 'nl' },
+          { name: 'English', value: 'en' },
+          { name: 'French', value: 'fr' },
+          { name: 'German', value: 'de' },
+          { name: 'Italian', value: 'it' },
+          { name: 'Polish', value: 'pl' },
+          { name: 'Portuguese', value: 'pt' },
+          { name: 'Spanish', value: 'es' },
         ],
       },
       {
-        displayName: 'Per Page',
-        name: 'perPage',
-        type: 'number',
-        default: 25,
-        typeOptions: { minValue: 1, maxValue: 100 },
+        displayName: 'Additional Options',
+        name: 'additionalOptions',
+        type: 'collection',
+        placeholder: 'Add Option',
+        default: {},
         displayOptions: {
           show: {
             operation: ['listSubmissions'],
           },
         },
+        options: [
+          {
+            displayName: 'Per Page',
+            name: 'perPage',
+            type: 'number',
+            default: 25,
+            typeOptions: { minValue: 1, maxValue: 100 },
+            description: 'Maximum number of submissions to return per request',
+          },
+        ],
       },
     ],
   };
@@ -116,7 +127,8 @@ export class FormHaven implements INodeType {
         if (operation === 'getForm') {
           url = `${baseUrl}/api/v1/forms/${enc}`;
         } else if (operation === 'listSubmissions') {
-          const perPage = this.getNodeParameter('perPage', i, 25) as number;
+          const additional = this.getNodeParameter('additionalOptions', i, {}) as IDataObject;
+          const perPage = Number(additional.perPage || 25);
           url = `${baseUrl}/api/v1/forms/${enc}/submissions?spam=0&per_page=${perPage}`;
         } else if (operation === 'getPrivacyText') {
           const lang = this.getNodeParameter('lang', i, 'en') as string;
@@ -124,9 +136,6 @@ export class FormHaven implements INodeType {
         } else if (operation === 'retryDeliveries') {
           method = 'POST';
           url = `${baseUrl}/api/v1/forms/${enc}/deliveries/retry`;
-        } else if (operation === 'testWebhook') {
-          method = 'POST';
-          url = `${baseUrl}/api/v1/forms/${enc}/webhooks/test`;
         }
       }
 
