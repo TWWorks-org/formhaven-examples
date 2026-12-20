@@ -1,0 +1,85 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ContactForm from '../components/ContactForm.astro';
+
+const services = [
+  {
+    title: 'Static client websites',
+    body: 'Fast Astro and Tailwind sites with zero WordPress maintenance, zero PHP attack surface, and sub-second page loads.',
+  },
+  {
+    title: 'EU-only privacy architecture',
+    body: 'No Google Fonts CDN calls, no reCAPTCHA cookies, and contact form submissions stored exclusively in Germany.',
+  },
+  {
+    title: 'Delivery-monitored lead capture',
+    body: 'Every client contact form runs on FormHaven so refused recipient emails trigger an instant alert instead of vanishing silently.',
+  },
+];
+
+const projects = [
+  { name: 'Rijnland Architecture', sector: 'Rotterdam, NL', result: 'Migrated off WordPress CF7 to static Astro + FormHaven in 2 days.' },
+  { name: 'Keller & Partner Tax', sector: 'Munich, DE', result: 'Removed reCAPTCHA v3 and cookie banner; DSGVO privacy text auto-generated.' },
+  { name: 'Veldhoven Solar', sector: 'Eindhoven, NL', result: 'Quote forms routed to 3 regional sales inboxes with refusal alerts.' },
+];
+---
+
+<Layout title="Nordic Studio | EU Static Web Agency Starter (Astro + FormHaven)">
+  <section class="bg-zinc-950 px-6 py-20 text-white sm:px-8 sm:py-24 xl:px-12">
+    <p class="font-mono text-xs tracking-[0.12em] text-zinc-400 uppercase">EU Web Studio · Astro 5 · Zero Cookies</p>
+    <h1 class="mt-4 max-w-3xl text-4xl leading-tight font-semibold tracking-tight sm:text-5xl">
+      Fast static websites for European businesses, built without tracking bloat.
+    </h1>
+    <p class="mt-5 max-w-2xl text-base leading-relaxed text-zinc-300">
+      This starter ships ready for EU agency client handoffs: static Astro output, Tailwind CSS 4, zero third-party consent cookies, and a pre-wired FormHaven EU contact form with matching GDPR privacy text.
+    </p>
+    <div class="mt-8 flex flex-wrap items-center gap-4">
+      <a href="#contact" class="rounded-lg bg-white px-5 py-3 text-sm font-medium text-zinc-950 transition hover:bg-zinc-200">
+        Start a project
+      </a>
+      <a href="/privacy" class="rounded-lg border border-zinc-700 px-5 py-3 text-sm font-medium text-zinc-200 transition hover:border-zinc-500 hover:text-white">
+        Inspect GDPR privacy page
+      </a>
+    </div>
+  </section>
+
+  <section id="services" class="border-b border-zinc-200 bg-white px-6 py-16 sm:px-8 xl:px-12">
+    <p class="font-mono text-xs tracking-[0.12em] text-zinc-500 uppercase">Services</p>
+    <h2 class="mt-2 text-2xl font-semibold tracking-tight text-zinc-950 sm:text-3xl">Built for low maintenance and clean audits</h2>
+    <div class="mt-8 grid gap-6 md:grid-cols-3">
+      {services.map((item) => (
+        <div class="rounded-2xl border border-zinc-200 p-6">
+          <h3 class="text-base font-semibold text-zinc-950">{item.title}</h3>
+          <p class="mt-2 text-sm leading-relaxed text-zinc-600">{item.body}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section id="work" class="border-b border-zinc-200 bg-zinc-50 px-6 py-16 sm:px-8 xl:px-12">
+    <p class="font-mono text-xs tracking-[0.12em] text-zinc-500 uppercase">Selected work</p>
+    <h2 class="mt-2 text-2xl font-semibold tracking-tight text-zinc-950 sm:text-3xl">Recent client launches</h2>
+    <div class="mt-8 grid gap-6 md:grid-cols-3">
+      {projects.map((p) => (
+        <article class="rounded-2xl bg-white p-6 ring-1 ring-zinc-950/[0.08]">
+          <p class="font-mono text-xs text-zinc-500">{p.sector}</p>
+          <h3 class="mt-1 text-base font-semibold text-zinc-950">{p.name}</h3>
+          <p class="mt-2 text-sm leading-relaxed text-zinc-600">{p.result}</p>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section id="contact" class="bg-zinc-50 px-6 py-16 sm:px-8 xl:px-12">
+    <div class="grid gap-10 lg:grid-cols-[minmax(18rem,26rem)_1fr]">
+      <div>
+        <p class="font-mono text-xs tracking-[0.12em] text-zinc-500 uppercase">Contact</p>
+        <h2 class="mt-2 text-2xl font-semibold tracking-tight text-zinc-950 sm:text-3xl">Send a project enquiry</h2>
+        <p class="mt-3 text-sm leading-relaxed text-zinc-600">
+          Replace <code>PUBLIC_FORMHAVEN_ENDPOINT</code> in <code>.env</code> or ask your AI coding agent to call <code>POST https://formhaven.net/api/v1/start</code> to wire a live EU endpoint in one request.
+        </p>
+      </div>
+      <ContactForm />
+    </div>
+  </section>
+</Layout>

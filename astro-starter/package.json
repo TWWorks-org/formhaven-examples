@@ -1,0 +1,16 @@
+{
+  "name": "eu-agency-astro-starter",
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Zero-cookie EU agency website starter built with Astro 5, Tailwind CSS 4, and FormHaven EU contact forms.",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "astro": "^5.7.0",
+    "tailwindcss": "^4.1.0",
+    "@tailwindcss/vite": "^4.1.0"
+  }
+}

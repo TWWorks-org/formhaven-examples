@@ -1,0 +1,27 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Privacy Policy | Nordic Studio" description="GDPR contact form privacy disclosure for this static Astro starter.">
+  <section class="px-6 py-16 sm:px-8 sm:py-20 xl:px-12">
+    <div class="max-w-3xl">
+      <p class="font-mono text-xs tracking-[0.12em] text-zinc-500 uppercase">GDPR / Privacy</p>
+      <h1 class="mt-2 text-3xl font-semibold tracking-tight text-zinc-950 sm:text-4xl">Privacy policy</h1>
+      <p class="mt-4 text-sm leading-relaxed text-zinc-600">
+        This starter includes a template contact-form privacy clause matched to FormHaven's EU processor chain. Update it with your exact retention window from the FormHaven dashboard, MCP <code>get_privacy_text</code>, or the
+        <a href="https://formhaven.net/tools/privacy-text-generator" class="underline hover:text-zinc-950" rel="noopener">free 8-language EU privacy text generator</a>.
+      </p>
+
+      <h2 class="mt-10 text-xl font-semibold text-zinc-950">Contact form submissions</h2>
+      <p class="mt-3 text-sm leading-relaxed text-zinc-700">
+        When you send a message through our contact form, your message is handled on our behalf by FormHaven (run by TW Works, Netherlands). Submissions are stored on servers of Hetzner Online GmbH in Falkenstein, Germany, routed through Bunny.net (EU routing zone, Slovenia), and emailed via Scaleway Transactional Email (Paris, France). FormHaven deletes its stored copy after 30 days (or immediately when email-only mode is enabled), and nightly database backups are kept for up to 7 days. Full subprocessor list:
+        <a href="https://formhaven.net/legal/subprocessors" class="underline hover:text-zinc-950" rel="noopener">formhaven.net/legal/subprocessors</a>.
+      </p>
+
+      <h2 class="mt-8 text-xl font-semibold text-zinc-950">Cookies &amp; analytics</h2>
+      <p class="mt-3 text-sm leading-relaxed text-zinc-700">
+        This site sets no advertising, analytics, or CAPTCHA cookies. Spam filtering uses a hidden honeypot field and FormHaven's cookie-free proof-of-work script.
+      </p>
+    </div>
+  </section>
+</Layout>
