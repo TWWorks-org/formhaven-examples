@@ -6,6 +6,14 @@ Reserve a working form endpoint without creating an account first, generate a co
 
 ## Quick start
 
+Audit any existing contact page for US form/captcha processors and MX/SPF/DMARC delivery gaps (read-only, no account needed):
+
+```bash
+npx formhaven check https://example.eu/contact
+```
+
+Reserve a new EU form endpoint:
+
 ```bash
 npx formhaven init
 ```
@@ -26,6 +34,7 @@ npx formhaven init --stack astro --site https://example.eu --json
 
 | Command | What it does |
 |---|---|
+| `npx formhaven check <url> [--json]` | Calls `GET https://formhaven.net/api/v1/check?url=...` (no account required), flags US form/captcha processors and missing MX/SPF/DMARC, and prints a copy-ready Markdown client audit. |
 | `npx formhaven init [options]` | Calls `POST https://formhaven.net/api/v1/start` (no account required), prints the endpoint, 1-click activation link, setup key, and stack snippet. |
 | `npx formhaven status <id> --key <setup_key>` | Checks whether the site owner has activated the form (`waiting_for_owner` vs `active`). |
 | `npx formhaven privacy <id> --key <setup_key> --lang en` | Fetches the dated GDPR privacy-policy paragraph in `en`, `nl`, `de`, `fr`, `es`, `it`, `pt`, or `pl` (after activation). |

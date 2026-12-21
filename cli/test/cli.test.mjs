@@ -22,6 +22,21 @@ function startMockServer() {
         requests.push({ method: req.method, url: req.url, headers: req.headers, body });
         res.setHeader('Content-Type', 'application/json');
 
+        if (req.method === 'GET' && req.url.startsWith('/api/v1/check?url=')) {
+          res.statusCode = 200;
+          res.end(JSON.stringify({
+            data: {
+              url: 'https://agency.nl/contact',
+              apex_domain: 'agency.nl',
+              http_status: 200,
+              verdict: { status: 'us_processor', title: 'US-based form or captcha processor detected' },
+            },
+            markdown_report: '## Contact Form & Email Delivery Check: agency.nl\n\n- **Verdict:** US-based form or captcha processor detected',
+            next: 'To replace a flagged form with a 100% EU endpoint without an account, POST https://formhaven.net/api/v1/start.',
+          }));
+          return;
+        }
+
         if (req.method === 'POST' && req.url === '/api/v1/start') {
           const parsed = JSON.parse(body || '{}');
           if (parsed.name === 'FAIL') {
@@ -128,6 +143,25 @@ test('status and privacy commands send Bearer header and print response', async 
     assert.match(privacyRes.stdout, /FormHaven \(Deutschland\)/);
     assert.equal(requests[0].headers.authorization, 'Bearer fhs_testsetupkey123');
     assert.equal(requests[1].headers.authorization, 'Bearer fhs_testsetupkey123');
+  } finally {
+    server.close();
+  }
+});
+
+test('check command prints Markdown client audit and supports --json', async () => {
+  const { server, baseUrl } = await startMockServer();
+  try {
+    const mdRes = await execFileAsync(process.execPath, [
+      BIN, 'check', 'https://agency.nl/contact', '--api-base', baseUrl,
+    ], { encoding: 'utf8' });
+    assert.match(mdRes.stdout, /## Contact Form & Email Delivery Check: agency\.nl/);
+
+    const jsonRes = await execFileAsync(process.execPath, [
+      BIN, 'check', 'https://agency.nl/contact', '--json', '--api-base', baseUrl,
+    ], { encoding: 'utf8' });
+    const parsed = JSON.parse(jsonRes.stdout);
+    assert.equal(parsed.data.verdict.status, 'us_processor');
+    assert.match(parsed.markdown_report, /agency\.nl/);
   } finally {
     server.close();
   }

@@ -20,6 +20,7 @@ function printHelp() {
   console.log(`formhaven v${pkg.version} - 100% EU GDPR contact form backend CLI
 
 Usage:
+  npx formhaven check <url> [--json]     Read-only EU form & email DNS audit (no account)
   npx formhaven init [options]           Reserve a form endpoint (no account needed)
   npx formhaven status <id> --key <key>  Check whether the site owner activated the form
   npx formhaven privacy <id> --key <key> Fetch GDPR privacy-policy text (after activation)
@@ -107,6 +108,30 @@ async function requestJson(url, options = {}) {
   }
 
   return json;
+}
+
+async function runCheck(positionals, flags) {
+  const targetUrl = positionals[1];
+  if (!targetUrl) {
+    throw new Error('Usage: npx formhaven check <url> [--json]');
+  }
+
+  const apiBase = (flags['api-base'] || process.env.FORMHAVEN_API_BASE || DEFAULT_API_BASE).replace(/\/+$/, '');
+  const res = await requestJson(`${apiBase}/api/v1/check?url=${encodeURIComponent(targetUrl)}`, {
+    method: 'GET',
+  });
+
+  if (flags.json) {
+    console.log(JSON.stringify(res, null, 2));
+    return;
+  }
+
+  if (res?.markdown_report) {
+    console.log(res.markdown_report);
+    return;
+  }
+
+  console.log(JSON.stringify(res, null, 2));
 }
 
 async function runInit(flags) {
@@ -286,7 +311,9 @@ async function main() {
     return;
   }
 
-  if (command === 'init') {
+  if (command === 'check') {
+    await runCheck(positionals, flags);
+  } else if (command === 'init') {
     await runInit(flags);
   } else if (command === 'status') {
     await runStatus(positionals, flags);
