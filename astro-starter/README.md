@@ -1,6 +1,6 @@
-# EU Agency Astro Starter (Astro 5 + Tailwind 4 + FormHaven)
+# EU Agency Astro Starter (Astro 7 + Tailwind 4 + FormHaven)
 
-A complete, zero-cookie static website starter for EU freelancers and agencies. Built with **Astro 5** (`output: 'static'`), **Tailwind CSS 4**, and a pre-wired **[FormHaven](https://formhaven.net)** EU contact form (stored in Germany, routed in Slovenia, emailed from France, with zero US processors and zero CAPTCHA cookies).
+A complete, zero-cookie static website starter for EU freelancers and agencies. Built with **Astro 7** (`output: 'static'`), **Tailwind CSS 4**, and a pre-wired **[FormHaven](https://formhaven.net)** EU contact form (stored in Germany, routed in Slovenia, emailed from France, with zero US processors and zero CAPTCHA cookies).
 
 ## Quick Start
 
