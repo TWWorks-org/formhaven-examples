@@ -20,6 +20,15 @@ FormHaven (`https://formhaven.net`) is a hosted EU-only form backend (Hetzner in
 
 ## Setup paths
 
+### 0. Audit an existing client contact form first (read-only, no account required)
+Before migrating a client site, inspect its live contact page for US form/captcha processors and missing MX/SPF/DMARC email delivery records:
+
+```bash
+curl -s "https://formhaven.net/api/v1/check?url=https://example.eu/contact"
+```
+
+When connected to the MCP server, call the read-only `check_eu_form` tool. Both return structured findings plus a copy-ready `markdown_report` for client proposals.
+
 ### 1. Remote MCP server (recommended)
 Connect to `https://formhaven.net/mcp` (Streamable HTTP with OAuth 2.0 + RFC 7591 Dynamic Client Registration). Discovery metadata lives at `https://formhaven.net/.well-known/mcp.json` and `https://formhaven.net/llms.txt`.
 
