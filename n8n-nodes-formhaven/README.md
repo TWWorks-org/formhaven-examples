@@ -4,8 +4,12 @@ Official n8n community nodes for [FormHaven](https://formhaven.net): the 100% EU
 
 ## Included Nodes
 
-- **FormHaven Trigger:** Receives signed FormHaven webhooks (`submission.created`, `delivery.failed`, `form.quiet`) with optional `FormHaven-Signature` HMAC-SHA256 verification.
-- **FormHaven:** List forms, inspect form health/settings, list non-spam submissions, fetch generated GDPR privacy-policy text in 8 EU languages (`en`, `nl`, `de`, `fr`, `es`, `it`, `pt`, `pl`), retry undelivered emails, and trigger test webhooks.
+- **FormHaven Trigger:** Auto-registers signed FormHaven webhooks (`submission.created`, `delivery.failed`, `form.quiet`) via `resourceLocator` form picker with automatic `FormHaven-Signature` HMAC-SHA256 verification.
+- **FormHaven (4 Resources, 17 Operations, AI Agent `usableAsTool`):**
+  - **Form:** Create, Get, Get Many, Update, Delete, Get GDPR Privacy Text (8 EU languages), Test Webhook.
+  - **Submission:** Get Many (with `Return All` pagination + spam/triage filters), Get All Across Forms, Moderate (`spam`, `not_spam`, `important`, `not_important`, `block_sender`, `delete`), Triage (status, category, note).
+  - **Recipient:** Add, Remove, Resend Confirmation.
+  - **Delivery & Audit:** Retry Undelivered Emails, Rehearse Delivery Refusal, Audit Site Contact Form (`GET /api/v1/check`).
 
 ## Installation (Self-Hosted n8n)
 

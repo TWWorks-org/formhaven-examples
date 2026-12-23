@@ -7,6 +7,7 @@ import type {
   IWebhookResponseData,
 } from 'n8n-workflow';
 import { NodeConnectionTypes } from 'n8n-workflow';
+import { normalizeBaseUrl, resolveFormId, searchForms } from './helpers';
 import { verifyFormHavenSignature } from './signature';
 
 export class FormHavenTrigger implements INodeType {
@@ -39,12 +40,30 @@ export class FormHavenTrigger implements INodeType {
     ],
     properties: [
       {
-        displayName: 'Form ID',
+        displayName: 'Form',
         name: 'formId',
-        type: 'string',
-        default: '',
+        type: 'resourceLocator',
+        default: { mode: 'list', value: '' },
         required: true,
-        description: 'The FormHaven public form ID (the segment after /f/)',
+        modes: [
+          {
+            displayName: 'From List',
+            name: 'list',
+            type: 'list',
+            placeholder: 'Select a FormHaven form...',
+            typeOptions: {
+              searchListMethod: 'searchForms',
+              searchable: true,
+            },
+          },
+          {
+            displayName: 'By ID',
+            name: 'id',
+            type: 'string',
+            placeholder: 'e.g. abc123def4567890',
+          },
+        ],
+        description: 'The FormHaven form whose webhooks trigger this workflow',
       },
       {
         displayName: 'Event Filter',
@@ -80,12 +99,18 @@ export class FormHavenTrigger implements INodeType {
     ],
   };
 
+  methods = {
+    listSearch: {
+      searchForms,
+    },
+  };
+
   webhookMethods = {
     default: {
       async checkExists(this: IHookFunctions): Promise<boolean> {
         const creds = await this.getCredentials('formHavenApi');
-        const baseUrl = String(creds.baseUrl || 'https://formhaven.net').replace(/\/+$/, '');
-        const formId = (this.getNodeParameter('formId') as string).trim();
+        const baseUrl = normalizeBaseUrl(creds);
+        const formId = resolveFormId(this.getNodeParameter('formId'));
         const webhookUrl = this.getNodeWebhookUrl('default');
         const response = (await this.helpers.httpRequestWithAuthentication.call(this, 'formHavenApi', {
           method: 'GET',
@@ -98,8 +123,8 @@ export class FormHavenTrigger implements INodeType {
 
       async create(this: IHookFunctions): Promise<boolean> {
         const creds = await this.getCredentials('formHavenApi');
-        const baseUrl = String(creds.baseUrl || 'https://formhaven.net').replace(/\/+$/, '');
-        const formId = (this.getNodeParameter('formId') as string).trim();
+        const baseUrl = normalizeBaseUrl(creds);
+        const formId = resolveFormId(this.getNodeParameter('formId'));
         const webhookUrl = this.getNodeWebhookUrl('default');
         const response = (await this.helpers.httpRequestWithAuthentication.call(this, 'formHavenApi', {
           method: 'PATCH',
@@ -108,17 +133,21 @@ export class FormHavenTrigger implements INodeType {
           json: true,
         })) as IDataObject;
         const form = (response.data || response) as IDataObject;
-        if (typeof form.webhook_signing_secret === 'string' && form.webhook_signing_secret) {
+        const secret =
+          (typeof response.webhook_signing_secret === 'string' && response.webhook_signing_secret) ||
+          (typeof form.webhook_signing_secret === 'string' && form.webhook_signing_secret) ||
+          '';
+        if (secret) {
           const staticData = this.getWorkflowStaticData('node');
-          staticData.webhookSigningSecret = form.webhook_signing_secret;
+          staticData.webhookSigningSecret = secret;
         }
         return true;
       },
 
       async delete(this: IHookFunctions): Promise<boolean> {
         const creds = await this.getCredentials('formHavenApi');
-        const baseUrl = String(creds.baseUrl || 'https://formhaven.net').replace(/\/+$/, '');
-        const formId = (this.getNodeParameter('formId') as string).trim();
+        const baseUrl = normalizeBaseUrl(creds);
+        const formId = resolveFormId(this.getNodeParameter('formId'));
         await this.helpers.httpRequestWithAuthentication.call(this, 'formHavenApi', {
           method: 'PATCH',
           url: `${baseUrl}/api/v1/forms/${encodeURIComponent(formId)}`,
