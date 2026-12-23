@@ -20,8 +20,8 @@ function printHelp() {
   console.log(`formhaven v${pkg.version} - 100% EU GDPR contact form backend CLI
 
 Usage:
-  npx formhaven check <url> [--json]     Read-only EU form & email DNS audit (no account)
   npx formhaven init [options]           Reserve a form endpoint (no account needed)
+  npx formhaven check <url> [options]    Audit a live contact form for EU/GDPR & DNS gaps
   npx formhaven status <id> --key <key>  Check whether the site owner activated the form
   npx formhaven privacy <id> --key <key> Fetch GDPR privacy-policy text (after activation)
   npx formhaven mcp                      Print Claude Code & Cursor MCP setup commands
@@ -32,11 +32,15 @@ Init options:
   --stack <stack>     auto | astro | next | react | hugo | html (default: auto)
   --write             Write the generated component/snippet to disk
   --out <path>        Output file path (implies --write)
-  --client <label>    Client label sent to FormHaven (default: cli)
+  --client <label>    Client label sent to FormHaven (default: formhaven-cli/${pkg.version})
   --json              Output machine-readable JSON (for AI coding agents)
   --api-base <url>    Override API base URL (default: https://formhaven.net)
   -h, --help          Show this help
   -v, --version       Show version
+
+Check options:
+  --markdown          Print copy-ready Markdown client audit report
+  --json              Output machine-readable JSON
 
 Privacy options:
   --key <setup_key>   Setup key or API key (or set FORMHAVEN_KEY env var)
@@ -57,7 +61,7 @@ function parseArgs(argv) {
       flags.help = true;
     } else if (arg === '-v' || arg === '--version') {
       flags.version = true;
-    } else if (arg === '--write' || arg === '--json' || arg === '-y' || arg === '--yes') {
+    } else if (arg === '--write' || arg === '--json' || arg === '--markdown' || arg === '-y' || arg === '--yes') {
       flags[arg.replace(/^-+/, '')] = true;
     } else if (arg.startsWith('--')) {
       const eq = arg.indexOf('=');
@@ -110,30 +114,6 @@ async function requestJson(url, options = {}) {
   return json;
 }
 
-async function runCheck(positionals, flags) {
-  const targetUrl = positionals[1];
-  if (!targetUrl) {
-    throw new Error('Usage: npx formhaven check <url> [--json]');
-  }
-
-  const apiBase = (flags['api-base'] || process.env.FORMHAVEN_API_BASE || DEFAULT_API_BASE).replace(/\/+$/, '');
-  const res = await requestJson(`${apiBase}/api/v1/check?url=${encodeURIComponent(targetUrl)}`, {
-    method: 'GET',
-  });
-
-  if (flags.json) {
-    console.log(JSON.stringify(res, null, 2));
-    return;
-  }
-
-  if (res?.markdown_report) {
-    console.log(res.markdown_report);
-    return;
-  }
-
-  console.log(JSON.stringify(res, null, 2));
-}
-
 async function runInit(flags) {
   const cwd = process.cwd();
   const apiBase = (flags['api-base'] || process.env.FORMHAVEN_API_BASE || DEFAULT_API_BASE).replace(/\/+$/, '');
@@ -148,9 +128,13 @@ async function runInit(flags) {
     ? flags.name.trim()
     : inferFormName(cwd);
 
+  const clientLabel = typeof flags.client === 'string' && flags.client.trim()
+    ? flags.client.trim()
+    : `formhaven-cli/${pkg.version}`;
+
   const payload = {
     name,
-    client: typeof flags.client === 'string' && flags.client.trim() ? flags.client.trim() : 'cli',
+    client: clientLabel,
   };
   if (typeof flags.site === 'string' && flags.site.trim()) {
     payload.site_url = flags.site.trim();
@@ -158,6 +142,7 @@ async function runInit(flags) {
 
   const res = await requestJson(`${apiBase}/api/v1/start`, {
     method: 'POST',
+    headers: { 'X-FormHaven-Client': clientLabel },
     body: JSON.stringify(payload),
   });
 
@@ -209,6 +194,40 @@ async function runInit(flags) {
     console.log(`\n--- ${stack} snippet (pass --write to save to ${defaultOutPath(stack, cwd)}) ---\n`);
     console.log(snippet);
   }
+}
+
+async function runCheck(positionals, flags) {
+  const targetUrl = (positionals[1] || '').trim();
+  if (!targetUrl) {
+    throw new Error('Usage: npx formhaven check <url> [--markdown] [--json]');
+  }
+
+  const apiBase = (flags['api-base'] || process.env.FORMHAVEN_API_BASE || DEFAULT_API_BASE).replace(/\/+$/, '');
+  const res = await requestJson(`${apiBase}/api/v1/check?url=${encodeURIComponent(targetUrl)}`, {
+    method: 'GET',
+    headers: { 'X-FormHaven-Client': `formhaven-cli/${pkg.version}` },
+  });
+
+  if (flags.json) {
+    console.log(JSON.stringify(res, null, 2));
+    return;
+  }
+
+  if (flags.markdown) {
+    console.log(res?.markdown_report || JSON.stringify(res, null, 2));
+    return;
+  }
+
+  const d = res?.data || {};
+  console.log(`\nFormHaven EU Form & Delivery Audit\n`);
+  console.log(`  URL:       ${d.url || targetUrl}`);
+  if (d.grade) console.log(`  Grade:     ${d.grade}`);
+  if (d.verdict) console.log(`  Verdict:   ${d.verdict}`);
+  if (d.summary) console.log(`  Summary:   ${d.summary}`);
+  if (res?.markdown_report) {
+    console.log('\nPass --markdown for the copy-ready client audit report, or --json for structured data.');
+  }
+  console.log(`Next: npx formhaven init --site ${d.url || targetUrl}`);
 }
 
 async function runStatus(positionals, flags) {
@@ -311,10 +330,10 @@ async function main() {
     return;
   }
 
-  if (command === 'check') {
-    await runCheck(positionals, flags);
-  } else if (command === 'init') {
+  if (command === 'init') {
     await runInit(flags);
+  } else if (command === 'check') {
+    await runCheck(positionals, flags);
   } else if (command === 'status') {
     await runStatus(positionals, flags);
   } else if (command === 'privacy') {

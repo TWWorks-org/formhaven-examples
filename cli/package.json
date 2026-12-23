@@ -1,7 +1,7 @@
 {
   "name": "formhaven",
-  "version": "0.2.0",
-  "description": "100% EU GDPR contact form backend CLI: reserve a form endpoint, generate Astro/React/Next/Hugo/HTML code, and wire FormHaven MCP in one command.",
+  "version": "0.3.0",
+  "description": "100% EU GDPR contact form backend CLI: audit live site forms, reserve a form endpoint, generate Astro/React/Next/Hugo/HTML code, and wire FormHaven MCP in one command.",
   "type": "module",
   "bin": {
     "formhaven": "bin/formhaven.mjs"

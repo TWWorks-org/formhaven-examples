@@ -22,21 +22,6 @@ function startMockServer() {
         requests.push({ method: req.method, url: req.url, headers: req.headers, body });
         res.setHeader('Content-Type', 'application/json');
 
-        if (req.method === 'GET' && req.url.startsWith('/api/v1/check?url=')) {
-          res.statusCode = 200;
-          res.end(JSON.stringify({
-            data: {
-              url: 'https://agency.nl/contact',
-              apex_domain: 'agency.nl',
-              http_status: 200,
-              verdict: { status: 'us_processor', title: 'US-based form or captcha processor detected' },
-            },
-            markdown_report: '## Contact Form & Email Delivery Check: agency.nl\n\n- **Verdict:** US-based form or captcha processor detected',
-            next: 'To replace a flagged form with a 100% EU endpoint without an account, POST https://formhaven.net/api/v1/start.',
-          }));
-          return;
-        }
-
         if (req.method === 'POST' && req.url === '/api/v1/start') {
           const parsed = JSON.parse(body || '{}');
           if (parsed.name === 'FAIL') {
@@ -84,6 +69,21 @@ function startMockServer() {
           return;
         }
 
+        if (req.method === 'GET' && req.url.startsWith('/api/v1/check?url=')) {
+          res.statusCode = 200;
+          res.end(JSON.stringify({
+            data: {
+              url: 'https://example.eu/contact',
+              grade: 'D',
+              verdict: 'US form processor detected',
+              summary: 'Form posts to Formspree (US).',
+            },
+            markdown_report: '# EU Form Audit\n- Grade: D\n- Processor: Formspree (US)',
+            next: 'POST https://formhaven.net/api/v1/start',
+          }));
+          return;
+        }
+
         res.statusCode = 404;
         res.end(JSON.stringify({ message: 'Not found' }));
       });
@@ -121,7 +121,8 @@ test('init auto-detects Astro, calls POST /api/v1/start, writes component, and o
     const reqBody = JSON.parse(requests[0].body);
     assert.equal(reqBody.name, 'acme agency contact form');
     assert.equal(reqBody.site_url, 'https://acme.eu');
-    assert.equal(reqBody.client, 'cli');
+    assert.equal(reqBody.client, 'formhaven-cli/0.3.0');
+    assert.equal(requests[0].headers['x-formhaven-client'], 'formhaven-cli/0.3.0');
   } finally {
     server.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -148,20 +149,26 @@ test('status and privacy commands send Bearer header and print response', async 
   }
 });
 
-test('check command prints Markdown client audit and supports --json', async () => {
-  const { server, baseUrl } = await startMockServer();
+test('check command queries /api/v1/check and supports default, --markdown, and --json', async () => {
+  const { server, baseUrl, requests } = await startMockServer();
   try {
-    const mdRes = await execFileAsync(process.execPath, [
-      BIN, 'check', 'https://agency.nl/contact', '--api-base', baseUrl,
+    const human = await execFileAsync(process.execPath, [
+      BIN, 'check', 'https://example.eu/contact', '--api-base', baseUrl,
     ], { encoding: 'utf8' });
-    assert.match(mdRes.stdout, /## Contact Form & Email Delivery Check: agency\.nl/);
+    assert.match(human.stdout, /Grade:\s+D/);
+    assert.match(human.stdout, /US form processor detected/);
 
-    const jsonRes = await execFileAsync(process.execPath, [
-      BIN, 'check', 'https://agency.nl/contact', '--json', '--api-base', baseUrl,
+    const md = await execFileAsync(process.execPath, [
+      BIN, 'check', 'https://example.eu/contact', '--markdown', '--api-base', baseUrl,
     ], { encoding: 'utf8' });
-    const parsed = JSON.parse(jsonRes.stdout);
-    assert.equal(parsed.data.verdict.status, 'us_processor');
-    assert.match(parsed.markdown_report, /agency\.nl/);
+    assert.match(md.stdout, /# EU Form Audit/);
+
+    const js = await execFileAsync(process.execPath, [
+      BIN, 'check', 'https://example.eu/contact', '--json', '--api-base', baseUrl,
+    ], { encoding: 'utf8' });
+    const parsed = JSON.parse(js.stdout);
+    assert.equal(parsed.data.grade, 'D');
+    assert.equal(requests[0].headers['x-formhaven-client'], 'formhaven-cli/0.3.0');
   } finally {
     server.close();
   }
