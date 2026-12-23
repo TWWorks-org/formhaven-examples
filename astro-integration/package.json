@@ -1,0 +1,52 @@
+{
+  "name": "@formhaven/astro",
+  "version": "0.1.0",
+  "description": "100% EU GDPR contact form integration and Astro component for FormHaven (Hetzner Germany, zero US subprocessors, captcha-free EU proof-of-work).",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    },
+    "./Form.astro": "./src/Form.astro"
+  },
+  "files": [
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test/integration.test.mjs"
+  },
+  "peerDependencies": {
+    "astro": ">=4.0.0 <8.0.0"
+  },
+  "engines": {
+    "node": ">=18.17.1"
+  },
+  "keywords": [
+    "astro-integration",
+    "astro-component",
+    "astro",
+    "utility",
+    "forms",
+    "contact-form",
+    "form-backend",
+    "gdpr",
+    "dsgvo",
+    "eu",
+    "static-site",
+    "formhaven"
+  ],
+  "author": "TW Works <hello@formhaven.net>",
+  "license": "MIT",
+  "homepage": "https://formhaven.net/guides/astro-contact-form",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TWWorks-org/formhaven-examples.git",
+    "directory": "astro-integration"
+  },
+  "bugs": {
+    "url": "https://github.com/TWWorks-org/formhaven-examples/issues"
+  }
+}

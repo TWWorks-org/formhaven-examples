@@ -1,0 +1,62 @@
+---
+export interface Props {
+  /** FormHaven endpoint URL (e.g. https://formhaven.net/f/YOUR_FORM_ID). Falls back to PUBLIC_FORMHAVEN_ENDPOINT. */
+  endpoint?: string;
+  /** Optional email subject line sent via _subject. */
+  subject?: string;
+  /** Optional redirect URL after successful submission via _redirect. */
+  redirect?: string;
+  /** Load FormHaven's 2.2 KB captcha-free EU proof-of-work script. Defaults to true. */
+  botCheck?: boolean;
+  /** Optional CSS class on the <form> element. */
+  class?: string;
+  /** Submit button label when using the default fields. */
+  submitLabel?: string;
+}
+
+const {
+  endpoint = import.meta.env.PUBLIC_FORMHAVEN_ENDPOINT ?? '',
+  subject,
+  redirect,
+  botCheck = true,
+  class: className = '',
+  submitLabel = 'Send message',
+} = Astro.props;
+
+const hasCustomSlot = Astro.slots.has('default');
+---
+
+<form action={endpoint} method="POST" class={className}>
+  <input
+    type="text"
+    name="_gotcha"
+    style="display:none"
+    tabindex="-1"
+    autocomplete="off"
+    aria-hidden="true"
+  />
+  {subject && <input type="hidden" name="_subject" value={subject} />}
+  {redirect && <input type="hidden" name="_redirect" value={redirect} />}
+
+  {hasCustomSlot ? (
+    <slot />
+  ) : (
+    <>
+      <div>
+        <label for="fh-name">Name</label>
+        <input id="fh-name" name="name" type="text" required autocomplete="name" />
+      </div>
+      <div>
+        <label for="fh-email">Email</label>
+        <input id="fh-email" name="email" type="email" required autocomplete="email" />
+      </div>
+      <div>
+        <label for="fh-message">Message</label>
+        <textarea id="fh-message" name="message" rows={5} required></textarea>
+      </div>
+      <button type="submit">{submitLabel}</button>
+    </>
+  )}
+</form>
+
+{botCheck && <script is:inline src="https://formhaven.net/bot-check.js" defer></script>}
