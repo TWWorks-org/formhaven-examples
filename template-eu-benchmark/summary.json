@@ -1,0 +1,53 @@
+{
+  "audited_at": "2026-12-23T21:54:09.378Z",
+  "sample_size": 50,
+  "total_github_stars": 153626,
+  "templates_with_html_form_tag": 15,
+  "templates_with_any_form_backend": 2,
+  "templates_with_us_form_backend": 2,
+  "templates_with_eu_form_backend": 0,
+  "reachable_live_demos": 43,
+  "demos_with_us_scripts_before_consent": 9,
+  "demos_with_us_scripts_pct": 21,
+  "demos_loading_google_fonts": 3,
+  "demos_behind_us_edge": 40,
+  "demos_behind_us_edge_pct": 93,
+  "by_framework": {
+    "Astro": {
+      "total": 15,
+      "total_stars": 39041,
+      "us_form_backend": 1,
+      "eu_form_backend": 0,
+      "reachable_demos": 14,
+      "us_scripts_on_demo": 1,
+      "us_edge_on_demo": 14
+    },
+    "Hugo": {
+      "total": 13,
+      "total_stars": 54224,
+      "us_form_backend": 0,
+      "eu_form_backend": 0,
+      "reachable_demos": 11,
+      "us_scripts_on_demo": 3,
+      "us_edge_on_demo": 11
+    },
+    "Eleventy": {
+      "total": 12,
+      "total_stars": 6175,
+      "us_form_backend": 1,
+      "eu_form_backend": 0,
+      "reachable_demos": 10,
+      "us_scripts_on_demo": 4,
+      "us_edge_on_demo": 10
+    },
+    "Next.js": {
+      "total": 10,
+      "total_stars": 54186,
+      "us_form_backend": 0,
+      "eu_form_backend": 0,
+      "reachable_demos": 8,
+      "us_scripts_on_demo": 1,
+      "us_edge_on_demo": 5
+    }
+  }
+}

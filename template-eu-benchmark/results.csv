@@ -1,0 +1,51 @@
+repo,framework,stars,homepage,demo_status,demo_edge,backends,us_scripts_on_demo,has_us_backend,has_eu_backend,has_us_script_on_demo,has_us_edge
+arthelokyo/astrowind,Astro,6219,https://astrowind.vercel.app,200,Vercel (US),None detected,None detected,false,false,false,true
+satnaing/astro-paper,Astro,5261,https://astro-paper.pages.dev/,200,Cloudflare (US),None detected,Cloudflare Web Analytics (US),false,false,true,true
+surjithctly/astroship,Astro,2007,https://astroship.web3templates.com/,200,Vercel (US),Web3Forms (US),None detected,true,false,false,true
+chrismwilliams/astro-theme-cactus,Astro,1763,https://astro-cactus.chriswilliams.dev/,200,Netlify (US),None detected,None detected,false,false,false,true
+mearashadowfax/ScrewFast,Astro,1460,https://screwfast.uk,200,Vercel (US),None detected,None detected,false,false,false,true
+manuelernestog/astrofy,Astro,1457,https://astrofy-template.netlify.app/,200,Netlify (US),None detected,None detected,false,false,false,true
+incluud/accessible-astro-starter,Astro,1201,https://starter.incluud.dev,200,Netlify (US),None detected,None detected,false,false,false,true
+cworld1/astro-theme-pure,Astro,1152,https://astro-pure.js.org,200,Vercel (US),None detected,None detected,false,false,false,true
+danielcgilibert/blog-template,Astro,1021,https://blog-template-gray.vercel.app,200,Vercel (US),None detected,None detected,false,false,false,true
+treefarmstudio/odyssey-theme,Astro,793,https://odyssey-theme.sapling.supply,0,None,None detected,None detected,false,false,false,false
+zeon-studio/astroplate,Astro,1233,https://zeon.studio/preview?project=astroplate,200,Vercel (US),None detected,None detected,false,false,false,true
+themefisher/bigspring-light-astro,Astro,178,https://themefisher.com/products/bigspring-light-astro,200,Vercel (US),None detected,None detected,false,false,false,true
+withastro/starlight,Astro,9783,https://starlight.astro.build,200,Netlify (US),None detected,None detected,false,false,false,true
+onwidget/qwind,Astro,283,https://qwind.pages.dev,200,Cloudflare (US),None detected,None detected,false,false,false,true
+saicaca/fuwari,Astro,5230,https://fuwari.vercel.app,200,Vercel (US),None detected,None detected,false,false,false,true
+adityatelange/hugo-PaperMod,Hugo,14099,https://adityatelange.github.io/hugo-PaperMod/,200,GitHub Pages (US),None detected,None detected,false,false,false,true
+CaiJimmy/hugo-theme-stack,Hugo,6485,https://stack.cai.im,200,Cloudflare (US),None detected,None detected,false,false,false,true
+HugoBlox/hugo-theme-academic-cv,Hugo,5104,https://hugoblox.com/templates/academic-cv,200,Vercel (US),None detected,None detected,false,false,false,true
+alex-shpak/hugo-book,Hugo,4121,https://book.alxs.dev,200,GitHub Pages (US),None detected,None detected,false,false,false,true
+dillonzq/LoveIt,Hugo,3868,https://hugoloveit.com,200,Netlify (US),None detected,Cloudflare Web Analytics (US),false,false,true,true
+luizdepra/hugo-coder,Hugo,3124,,0,None,None detected,None detected,false,false,false,false
+docsy/docsy,Hugo,2975,https://docsy.dev,200,Netlify (US),None detected,Google Analytics / GTM (US),false,false,true,true
+nunocoracao/blowfish,Hugo,2970,https://blowfish.page,200,Netlify (US),None detected,Google Analytics / GTM (US),false,false,true,true
+panr/hugo-theme-terminal,Hugo,2847,,0,None,None detected,None detected,false,false,false,false
+imfing/hextra,Hugo,2453,https://imfing.github.io/hextra/,200,GitHub Pages (US),None detected,None detected,false,false,false,true
+nanxiaobei/hugo-paper,Hugo,2411,https://hugo-paper.vercel.app,200,Vercel (US),None detected,None detected,false,false,false,true
+thuliteio/doks,Hugo,2368,https://getdoks.org,200,Netlify (US),None detected,None detected,false,false,false,true
+theNewDynamic/gohugo-theme-ananke,Hugo,1399,https://gohugo-ananke.github.io/documentation/,200,GitHub Pages (US),None detected,None detected,false,false,false,true
+11ty/eleventy-base-blog,Eleventy,1549,https://demo-base-blog.11ty.dev/,200,Vercel (US),None detected,None detected,false,false,false,true
+Andy-set-studio/hylia,Eleventy,905,https://hylia.website,200,Netlify (US),Netlify Forms (US),None detected,true,false,false,true
+madrilene/eleventy-excellent,Eleventy,615,https://eleventy-excellent.netlify.app/,200,Netlify (US),None detected,None detected,false,false,false,true
+binyamin/eleventy-garden,Eleventy,502,https://eleventy-garden.netlify.app,200,Netlify (US),None detected,Google Fonts (US),false,false,true,true
+maxboeck/eleventastic,Eleventy,491,https://eleventastic.netlify.app,200,Netlify (US),None detected,None detected,false,false,false,true
+TryGhost/eleventy-starter-ghost,Eleventy,368,https://eleventy.ghost.org,0,None,None detected,None detected,false,false,false,false
+surjithctly/neat-starter,Eleventy,357,https://neat-starter.netlify.app/,200,Netlify (US),None detected,None detected,false,false,false,true
+chrissy-dev/eleventy-web-starter,Eleventy,332,https://eleventywebstarter.netlify.app,200,Netlify (US),None detected,Google Fonts (US),false,false,true,true
+gregives/Twelvety,Eleventy,295,https://twelvety.netlify.app,200,Netlify (US),None detected,None detected,false,false,false,true
+Oak-Harbor-Kits/Starter-Kit-V4-Eleventy,Eleventy,284,,0,None,None detected,None detected,false,false,false,false
+ixartz/Eleventy-Starter-Boilerplate,Eleventy,274,https://creativedesignsguru.com,200,Cloudflare (US),None detected,Google Analytics / GTM (US),false,false,true,true
+daflh/vredeburg,Eleventy,203,https://vredeburg.netlify.app,200,Netlify (US),None detected,Google Fonts (US),false,false,true,true
+timlrx/tailwind-nextjs-starter-blog,Next.js,10545,https://tailwind-nextjs-starter-blog.vercel.app/,200,Vercel (US),None detected,None detected,false,false,false,true
+ixartz/Next-JS-Landing-Page-Starter-Template,Next.js,2141,https://creativedesignsguru.com,200,Cloudflare (US),None detected,Google Analytics / GTM (US),false,false,true,true
+NextJSTemplates/startup-nextjs,Next.js,1691,https://startup.demo.nextjstemplates.com,200,Unknown,None detected,None detected,false,false,false,false
+nobruf/shadcn-landing-page,Next.js,1301,https://shadcn-landing-page-livid.vercel.app,200,Vercel (US),None detected,None detected,false,false,false,true
+codebucks27/Nextjs-tailwindcss-blog-template,Next.js,758,https://create-blog-with-nextjs.vercel.app/,200,Vercel (US),None detected,None detected,false,false,false,true
+TailAdmin/free-nextjs-admin-dashboard,Next.js,2613,https://nextjs-demo.tailadmin.com,200,Unknown,None detected,None detected,false,false,false,false
+Siumauricio/nextui-dashboard-template,Next.js,821,https://nextui-dashboard-template.vercel.app/,200,Vercel (US),None detected,None detected,false,false,false,true
+vercel/commerce,Next.js,14302,,0,None,None detected,None detected,false,false,false,false
+vercel/nextjs-portfolio-starter,Next.js,729,https://demo.vercel.blog,200,Other (nginx),None detected,None detected,false,false,false,false
+shadcn-ui/taxonomy,Next.js,19285,,0,None,None detected,None detected,false,false,false,false
