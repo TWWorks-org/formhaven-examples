@@ -1,5 +1,5 @@
 {
-  "name": "@formhaven/astro",
+  "name": "astro-formhaven",
   "version": "0.1.0",
   "description": "100% EU GDPR contact form integration and Astro component for FormHaven (Hetzner Germany, zero US subprocessors, captcha-free EU proof-of-work).",
   "type": "module",

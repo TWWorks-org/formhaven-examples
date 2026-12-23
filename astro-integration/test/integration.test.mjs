@@ -18,7 +18,7 @@ test('package.json satisfies astro.build/integrations and astro add metadata', (
 
 test('default export returns a valid AstroIntegration and wires virtual config', () => {
   const integration = formhaven({ endpoint: 'https://formhaven.net/f/demo1234', injectBotCheck: true });
-  assert.equal(integration.name, '@formhaven/astro');
+  assert.equal(integration.name, 'astro-formhaven');
   assert.equal(typeof integration.hooks['astro:config:setup'], 'function');
 
   let updatedConfig = null;

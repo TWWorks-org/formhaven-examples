@@ -17,7 +17,7 @@ export default function formhaven(options = {}) {
   const injectBotCheck = options.injectBotCheck === true;
 
   return {
-    name: '@formhaven/astro',
+    name: 'astro-formhaven',
     hooks: {
       'astro:config:setup': ({ updateConfig, injectScript, logger }) => {
         const resolvedEndpoint = endpoint || (process.env.PUBLIC_FORMHAVEN_ENDPOINT ?? '').trim();

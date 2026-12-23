@@ -63,7 +63,7 @@ curl -s -X POST https://formhaven.net/api/v1/start \
 ### 4. Stack shortcuts
 
 - **CLI (any stack):** `npx formhaven init`
-- **Astro:** `npx astro add @formhaven/astro`
+- **Astro:** `npx astro add astro-formhaven`
 - **Next.js / shadcn:** `npx shadcn add https://formhaven.net/r/contact-form.json`
 
 For full endpoint schemas, pricing, and 8-language GDPR privacy paragraphs, fetch `https://formhaven.net/llms.txt` or `https://formhaven.net/openapi.json`.

@@ -1,17 +1,17 @@
-# @formhaven/astro
+# astro-formhaven
 
 100% EU GDPR contact form integration and component for [Astro](https://astro.build) powered by [FormHaven](https://formhaven.net) (Hetzner Germany storage, Bunny.net EU routing, Scaleway France email, zero US subprocessors).
 
 ## Install
 
 ```bash
-npx astro add @formhaven/astro
+npx astro add astro-formhaven
 ```
 
 Or install manually:
 
 ```bash
-npm install @formhaven/astro
+npm install astro-formhaven
 ```
 
 ## Configure
@@ -20,7 +20,7 @@ Add the integration to `astro.config.mjs`:
 
 ```js
 import { defineConfig } from 'astro/config';
-import formhaven from '@formhaven/astro';
+import formhaven from 'astro-formhaven';
 
 export default defineConfig({
   integrations: [
@@ -43,7 +43,7 @@ Then set `PUBLIC_FORMHAVEN_ENDPOINT=https://formhaven.net/f/YOUR_FORM_ID` in `.e
 
 ```astro
 ---
-import FormHavenForm from '@formhaven/astro/Form.astro';
+import FormHavenForm from 'astro-formhaven/Form.astro';
 ---
 
 <FormHavenForm subject="New website enquiry" class="contact-form" />
@@ -53,7 +53,7 @@ import FormHavenForm from '@formhaven/astro/Form.astro';
 
 ```astro
 ---
-import FormHavenForm from '@formhaven/astro/Form.astro';
+import FormHavenForm from 'astro-formhaven/Form.astro';
 ---
 
 <FormHavenForm endpoint="https://formhaven.net/f/YOUR_FORM_ID" class="space-y-4">
