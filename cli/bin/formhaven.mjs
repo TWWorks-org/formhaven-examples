@@ -219,11 +219,18 @@ async function runCheck(positionals, flags) {
   }
 
   const d = res?.data || {};
+  const v = (d.verdict && typeof d.verdict === 'object') ? d.verdict : {};
+  const grade = v.grade || d.grade;
+  const headline = v.headline || v.title || (typeof d.verdict === 'string' ? d.verdict : '');
+  const summary = v.summary || d.summary || '';
+  const backends = Array.isArray(d.backends) ? d.backends.map((b) => `${b.label} (${b.region})`).join(', ') : '';
+
   console.log(`\nFormHaven EU Form & Delivery Audit\n`);
   console.log(`  URL:       ${d.url || targetUrl}`);
-  if (d.grade) console.log(`  Grade:     ${d.grade}`);
-  if (d.verdict) console.log(`  Verdict:   ${d.verdict}`);
-  if (d.summary) console.log(`  Summary:   ${d.summary}`);
+  if (grade) console.log(`  Grade:     ${grade}`);
+  if (headline) console.log(`  Verdict:   ${headline}`);
+  if (backends) console.log(`  Backends:  ${backends}`);
+  if (summary) console.log(`  Summary:   ${summary}`);
   if (res?.markdown_report) {
     console.log('\nPass --markdown for the copy-ready client audit report, or --json for structured data.');
   }

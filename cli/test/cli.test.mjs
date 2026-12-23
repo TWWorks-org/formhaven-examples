@@ -74,9 +74,13 @@ function startMockServer() {
           res.end(JSON.stringify({
             data: {
               url: 'https://example.eu/contact',
-              grade: 'D',
-              verdict: 'US form processor detected',
-              summary: 'Form posts to Formspree (US).',
+              backends: [{ key: 'formspree', label: 'Formspree', region: 'US' }],
+              verdict: {
+                status: 'us_processor',
+                grade: 'D',
+                headline: 'US form processor detected',
+                summary: 'Form posts to Formspree (US).',
+              },
             },
             markdown_report: '# EU Form Audit\n- Grade: D\n- Processor: Formspree (US)',
             next: 'POST https://formhaven.net/api/v1/start',
@@ -157,6 +161,7 @@ test('check command queries /api/v1/check and supports default, --markdown, and 
     ], { encoding: 'utf8' });
     assert.match(human.stdout, /Grade:\s+D/);
     assert.match(human.stdout, /US form processor detected/);
+    assert.match(human.stdout, /Backends:\s+Formspree \(US\)/);
 
     const md = await execFileAsync(process.execPath, [
       BIN, 'check', 'https://example.eu/contact', '--markdown', '--api-base', baseUrl,
@@ -167,7 +172,7 @@ test('check command queries /api/v1/check and supports default, --markdown, and 
       BIN, 'check', 'https://example.eu/contact', '--json', '--api-base', baseUrl,
     ], { encoding: 'utf8' });
     const parsed = JSON.parse(js.stdout);
-    assert.equal(parsed.data.grade, 'D');
+    assert.equal(parsed.data.verdict.grade, 'D');
     assert.equal(requests[0].headers['x-formhaven-client'], 'formhaven-cli/0.3.0');
   } finally {
     server.close();
